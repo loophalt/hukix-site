@@ -111,6 +111,28 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .example-code{background:#0d0d0d;color:#f4f4f4;border-radius:12px;padding:16px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6;margin:12px 0;white-space:pre}
 .pro-badge{display:inline-block;background:var(--text);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:1px;letter-spacing:.04em}
 .mode-group button.locked{color:var(--muted)}
+/* ---------- Connectors + tool activity ---------- */
+.connector-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:22px 0}
+.connector-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;display:flex;flex-direction:column}
+.connector-card h3{font-size:17px;font-weight:600}
+.connector-card p{flex:1;font-size:14px;color:var(--muted);line-height:1.6;margin:8px 0 14px}
+.connector-status{font-size:12.5px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.connector-status.connected{color:var(--accent)}
+.connector-btn{background:var(--text);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:600;align-self:flex-start;text-decoration:none;display:inline-block}
+.connector-btn:hover{background:#2f2f2f}
+.connector-btn.disconnect{background:none;color:var(--text);border:1px solid var(--border)}
+.connector-btn.disconnect:hover{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
+.connector-btn[disabled]{opacity:.5;cursor:default}
+.tool-activity{display:flex;flex-direction:column;gap:5px;margin:0 4px 10px}
+.tool-line{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);background:var(--sidebar);border:1px solid var(--border);border-radius:999px;padding:6px 13px;align-self:flex-start}
+.tool-line .tool-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.tool-line.error .tool-dot{background:#b91c1c}
+.tool-line.pending_approval .tool-dot{background:#d97706}
+.approve-row{display:flex;gap:9px;margin:12px 4px 4px;flex-wrap:wrap}
+.approve-btn{background:var(--text);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:600}
+.approve-btn:hover{background:#2f2f2f}
+.approve-btn.cancel{background:none;color:var(--text);border:1px solid var(--border)}
+.approve-btn[disabled]{opacity:.5;cursor:default}
 /* ---------- Main ---------- */
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #topbar{display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -183,6 +205,20 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .tier .per{color:var(--muted);font-size:13px}
 .tier ul{margin:14px 0 0 18px;line-height:1.75;color:#2f2f2f;font-size:14.5px}
 .badge{display:inline-block;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px}
+.billing-toggle{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;margin:18px 0 4px}
+.billing-toggle button{background:none;border:none;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:600;color:var(--muted)}
+.billing-toggle button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.billing-toggle .save{color:var(--accent);font-weight:700}
+.tier .tagline{color:var(--muted);font-size:14.5px;margin-top:4px}
+.tier ul.features{list-style:none;margin:18px 0 0}
+.tier ul.features li{position:relative;padding-left:26px;margin:9px 0;line-height:1.55}
+.tier ul.features li::before{content:"✓";position:absolute;left:0;top:0;color:var(--accent);font-weight:700}
+.tier .everything{font-weight:600;color:var(--text);margin-top:18px;font-size:14.5px}
+.plan-btn{display:block;width:100%;text-align:center;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:600;margin-top:22px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.plan-btn:hover{background:var(--sidebar)}
+.plan-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
+.plan-btn:disabled{background:var(--surface2);color:var(--muted);border-color:var(--border);cursor:not-allowed}
+.plan-note{font-size:13px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.55}
 footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:var(--muted);font-size:13px}
 /* ---------- Account / login ---------- */
 #account{border-top:1px solid var(--border);padding-top:12px}
@@ -245,6 +281,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="model">🧠 Capabilities</button>
     <button data-view="pricing">💳 Pricing</button>
     <button data-view="apikeys">🔑 API Keys</button>
+    <button data-view="connectors">🔌 Connectors</button>
   </nav>
   <div class="side-label">Teams</div>
   <div id="teams-box">
@@ -339,6 +376,8 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       </div>
       <h2>Works across your stack</h2>
       <p>Python, JavaScript, TypeScript, React, Node.js, Java, C#, Go, Rust, PHP, SQL, HTML/CSS, and more. Hukix reads files, searches your project, and follows your existing patterns and conventions instead of dropping in generic code.</p>
+      <h2>Works with your accounts</h2>
+      <p>Connect GitHub, Gmail, Google Drive, Google Calendar, Slack, Notion, or Vercel on the <b>Connectors</b> page, and Hukix 2.0 can use them in chat: read repositories and files, search email and documents, check your calendar, look at deployments, and post to Slack with your approval.</p>
       <h2>Two ways to use it</h2>
       <p><b>Chat</b> — ask questions, generate code, and debug right here in the browser. <b>Hukix Terminal</b> — a Windows terminal agent that works inside your project folder: interactive sessions, one-shot tasks, file search, and diffs shown before every edit, with your approval required for changes and commands.</p>
       <div class="warn"><b>Status:</b> Hukix 2.0 live chat is coming soon. Hukix Terminal for Windows is available to download today.</div>
@@ -350,28 +389,43 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
   <section class="view" id="view-pricing">
     <div class="page">
       <h1>Pricing</h1>
-      <p class="lede">Simple plans, once hosted chat launches. Nothing to pay today.</p>
+      <p class="lede">Start free. Upgrade to Pro when you need Hukix Code, API keys, and higher limits.</p>
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button type="button" data-billing="monthly" class="active">Monthly</button>
+        <button type="button" data-billing="yearly">Yearly · <span class="save">Save 17%</span></button>
+      </div>
       <div class="tiers">
         <div class="tier">
           <h3>Free</h3>
+          <div class="tagline">Meet Hukix</div>
           <div class="price">$0</div><div class="per">forever</div>
-          <ul>
-            <li>Hukix Terminal download</li>
-            <li>General Hukix chat access</li>
-            <li>Community support</li>
+          <ul class="features">
+            <li>Chat on web and desktop</li>
+            <li>Ask coding questions and visualize data</li>
+            <li>Connect Slack and Google Workspace</li>
+            <li>Extended thinking for complex work</li>
+            <li>Built-in web search</li>
+            <li>Hukix Design, Slides, and Docs</li>
           </ul>
-          <p style="margin-top:14px;font-size:14px;color:var(--muted)">Hukix Code and API keys are available on the Pro plan only.</p>
+          <button type="button" class="plan-btn" id="plan-free-btn">Start free</button>
+          <div class="plan-note">Hukix Code and API keys are available on the Pro plan only.</div>
         </div>
         <div class="tier pro">
           <h3>Pro<span class="badge">Coming soon</span></h3>
-          <div class="price">—</div><div class="per">price announced at launch</div>
-          <ul>
-            <li>Hosted Hukix chat on hukix.tech</li>
-            <li><b>Hukix Code</b> mode (Pro only)</li>
-            <li><b>API keys</b> — up to 10 keys for your own apps (Pro only)</li>
+          <div class="tagline">Research, code, and organize</div>
+          <div class="price" id="pro-price">$20</div>
+          <div class="per" id="pro-per">USD per month, billed monthly</div>
+          <div class="everything">Everything in Free, and:</div>
+          <ul class="features">
+            <li><b>Hukix Code</b> directly in your codebase</li>
+            <li><b>API keys</b> for your own apps — up to 10 keys</li>
+            <li>Team workspaces</li>
             <li>Higher usage limits</li>
-            <li>Priority access to new features</li>
+            <li>Access to more Hukix models</li>
+            <li>Priority access</li>
           </ul>
+          <button type="button" class="plan-btn primary" disabled>Upgrade to Pro — coming soon</button>
+          <div class="plan-note" id="pro-note">No commitment · Cancel anytime. Payments are not open yet — nothing to pay today.</div>
         </div>
       </div>
       <p>Want Pro when it launches? Watch this space — hukix.tech.</p>
@@ -418,6 +472,18 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     ]
   }'</div>
       <p>The reply comes back as JSON with the answer in <code>reply</code>. Keep your key secret — anyone with the key can use your account's usage. Revoke a key above if it ever leaks.</p>
+    </div>
+    <footer>Hukix · hukix.tech</footer>
+  </section>
+
+  <!-- CONNECTORS -->
+  <section class="view" id="view-connectors">
+    <div class="page">
+      <h1>Connectors</h1>
+      <p class="lede">Connect your own accounts and Hukix 2.0 can work with them right in chat — read your repositories, search your email and files, check your calendar, and more. You approve anything Hukix sends, and you can disconnect at any time.</p>
+      <div id="connectors-status" class="team-status"></div>
+      <div class="connector-grid" id="connectors-grid"></div>
+      <p>Try asking in chat: “List my GitHub repositories”, “Search my email for invoices”, or “What is on my calendar tomorrow?”</p>
     </div>
     <footer>Hukix · hukix.tech</footer>
   </section>
@@ -514,8 +580,25 @@ function showView(name){
   closeSidebar();
   if (name === "chat") $("#input").focus();
   if (name === "apikeys") refreshApiKeys();
+  if (name === "connectors") refreshConnectors();
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* ---------- Pricing billing toggle ---------- */
+function setBilling(period){
+  document.querySelectorAll(".billing-toggle button").forEach(b =>
+    b.classList.toggle("active", b.dataset.billing === period));
+  if (period === "yearly"){
+    $("#pro-price").textContent = "$16.60";
+    $("#pro-per").textContent = "USD per month, billed yearly ($199.20/year)";
+  } else {
+    $("#pro-price").textContent = "$20";
+    $("#pro-per").textContent = "USD per month, billed monthly";
+  }
+}
+document.querySelectorAll(".billing-toggle button").forEach(b =>
+  b.addEventListener("click", () => setBilling(b.dataset.billing)));
+$("#plan-free-btn").addEventListener("click", () => showView("chat"));
 function closeSidebar(){ $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
 $("#menu-btn").addEventListener("click", () => { $("#sidebar").classList.add("open"); $("#scrim").classList.add("show"); });
 $("#scrim").addEventListener("click", closeSidebar);
@@ -653,6 +736,67 @@ $("#send").addEventListener("click", send);
 const OFFLINE_MSG = "<b>Hukix 2.0 live chat is coming soon.</b> Chat opens right here as soon as it's ready. " +
   "Meanwhile, <a href=\"https://github.com/loophalt/hukix-cli/releases/download/v0.2.0/hukix.exe\">download Hukix Terminal for Windows</a>.";
 
+/* Tool activity lines: which connected account Hukix used, and status. */
+function toolActivityHtml(activity){
+  if (!activity || !activity.length) return "";
+  const lines = activity.map(a => {
+    const status = a.status === "done" ? "done"
+      : a.status === "pending_approval" ? "waiting for your approval" : "could not complete";
+    return '<div class="tool-line ' + esc(a.status || "") + '"><span class="tool-dot"></span>' +
+      esc(a.label || a.tool) + " · " + status + "</div>";
+  }).join("");
+  return '<div class="tool-activity">' + lines + "</div>";
+}
+/* Approval gate (e.g. posting to Slack): user approves, then the same
+   request is resent with the approval and Hukix sends + replies. */
+function renderApproval(bubble, chat, assistantMsg, chatPayload, pending){
+  const row = document.createElement("div");
+  row.className = "approve-row";
+  const detail = document.createElement("div");
+  detail.style.cssText = "width:100%;font-size:13.5px;color:var(--muted)";
+  const a = pending.args || {};
+  detail.textContent = (pending.label || pending.tool) +
+    (a.channel ? " → " + a.channel : "") + (a.text ? ": “" + a.text + "”" : "");
+  const approve = document.createElement("button");
+  approve.className = "approve-btn"; approve.textContent = "Approve & send";
+  const cancel = document.createElement("button");
+  cancel.className = "approve-btn cancel"; cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => {
+    row.remove();
+    assistantMsg.content += "\n\nCancelled — nothing was sent.";
+    bubble.innerHTML = renderMarkdown(assistantMsg.content);
+    wireCopyButtons(bubble); saveChats();
+  });
+  approve.addEventListener("click", async () => {
+    approve.disabled = true; cancel.disabled = true;
+    approve.textContent = "Sending…";
+    try {
+      const payload = chatPayload();
+      payload.toolApproval = { tool: pending.tool, args: pending.args };
+      const res = await fetch(PROXY_URL + "/api/chat", {
+        method: "POST", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.reply) throw new Error(data.message || "Could not complete that.");
+      assistantMsg.content = data.reply;
+      bubble.innerHTML = toolActivityHtml(data.toolActivity || []) + renderMarkdown(data.reply);
+      wireCopyButtons(bubble);
+      if (data.pendingApproval)
+        renderApproval(bubble, chat, assistantMsg, chatPayload, data.pendingApproval);
+    } catch (e) {
+      approve.disabled = false; cancel.disabled = false;
+      approve.textContent = "Approve & send";
+      detail.textContent = e.message;
+    }
+    saveChats();
+    $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
+  });
+  row.append(detail, approve, cancel);
+  bubble.appendChild(row);
+}
+
 async function send(){
   const text = input.value.trim();
   if (!text || sending) return;
@@ -671,21 +815,26 @@ async function send(){
   const bubble = addMessageEl("assistant", "");
   bubble.innerHTML = '<span class="typing"></span>';
 
-  let replyText = null, noticeHtml = null;
+  let replyText = null, noticeHtml = null, toolActivity = [], pendingApproval = null;
+  const chatPayload = () => ({
+    messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
+    mode: mode,
+    teamId: activeTeamId || undefined
+  });
   if (PROXY_URL){
     try {
       const res = await fetch(PROXY_URL + "/api/chat", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
-          mode: mode,
-          teamId: activeTeamId || undefined
-        })
+        body: JSON.stringify(chatPayload())
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.reply) replyText = data.reply;
+      if (res.ok && data.reply){
+        replyText = data.reply;
+        toolActivity = data.toolActivity || [];
+        pendingApproval = data.pendingApproval || null;
+      }
       else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
     } catch (e) {
       noticeHtml = OFFLINE_MSG;
@@ -695,8 +844,11 @@ async function send(){
     noticeHtml = OFFLINE_MSG;
   }
   if (replyText){
-    bubble.innerHTML = renderMarkdown(replyText); wireCopyButtons(bubble);
-    chat.messages.push({ role: "assistant", content: replyText });
+    bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(replyText);
+    wireCopyButtons(bubble);
+    const assistantMsg = { role: "assistant", content: replyText };
+    chat.messages.push(assistantMsg);
+    if (pendingApproval) renderApproval(bubble, chat, assistantMsg, chatPayload, pendingApproval);
   } else {
     bubble.innerHTML = '<div class="notice">' + noticeHtml + "</div>";
     chat.messages.push({ role: "assistant", content: noticeHtml, notice: true });
@@ -1298,9 +1450,105 @@ $("#new-key-copy").addEventListener("click", () => {
   setTimeout(() => $("#new-key-copy").textContent = "Copy key", 1400);
 });
 
+/* ---------- Connectors ---------- */
+const CONNECTOR_FALLBACK = [
+  { name: "github", label: "GitHub", blurb: "Let Hukix read your repositories, files and issues.", status: "coming_soon" },
+  { name: "gmail", label: "Gmail", blurb: "Let Hukix search and read your email.", status: "coming_soon" },
+  { name: "drive", label: "Google Drive", blurb: "Let Hukix search and read your Drive files.", status: "coming_soon" },
+  { name: "calendar", label: "Google Calendar", blurb: "Let Hukix see your upcoming events.", status: "coming_soon" },
+  { name: "slack", label: "Slack", blurb: "Let Hukix list channels and post messages with your approval.", status: "coming_soon" },
+  { name: "notion", label: "Notion", blurb: "Let Hukix search your Notion workspace.", status: "coming_soon" },
+  { name: "vercel", label: "Vercel", blurb: "Let Hukix see your projects and deployments.", status: "coming_soon" }
+];
+function setConnectorsStatus(msg, isError){
+  const el = $("#connectors-status");
+  el.textContent = msg || "";
+  el.className = "team-status" + (isError ? " error" : "");
+}
+function renderConnectors(connectors){
+  const grid = $("#connectors-grid");
+  grid.innerHTML = "";
+  connectors.forEach(c => {
+    const card = document.createElement("div");
+    card.className = "connector-card";
+    const h = document.createElement("h3"); h.textContent = c.label;
+    const p = document.createElement("p"); p.textContent = c.blurb;
+    const status = document.createElement("div");
+    status.className = "connector-status" + (c.status === "connected" ? " connected" : "");
+    status.textContent = c.status === "connected"
+      ? "Connected" + (c.account ? " · " + c.account : "")
+      : c.status === "available" ? "Not connected" : "Coming soon";
+    card.append(h, p, status);
+    if (c.status === "connected"){
+      const btn = document.createElement("button");
+      btn.className = "connector-btn disconnect"; btn.textContent = "Disconnect";
+      btn.addEventListener("click", async () => {
+        if (!window.confirm("Disconnect " + c.label + "? Hukix will no longer be able to use it in chat.")) return;
+        btn.disabled = true;
+        try {
+          await teamApi("/connectors/" + encodeURIComponent(c.name), { method: "DELETE" });
+          setConnectorsStatus(c.label + " disconnected.");
+          await refreshConnectors(true);
+        } catch (e) { setConnectorsStatus(e.message, true); btn.disabled = false; }
+      });
+      card.appendChild(btn);
+    } else if (c.status === "available" && currentUser){
+      const a = document.createElement("a");
+      a.className = "connector-btn";
+      a.href = PROXY_URL + "/connectors/" + encodeURIComponent(c.name) + "/connect";
+      a.textContent = "Connect " + c.label;
+      card.appendChild(a);
+    } else if (c.status === "available"){
+      const btn = document.createElement("button");
+      btn.className = "connector-btn"; btn.textContent = "Sign in to connect";
+      btn.addEventListener("click", openLogin);
+      card.appendChild(btn);
+    } else {
+      const btn = document.createElement("button");
+      btn.className = "connector-btn"; btn.textContent = "Coming soon"; btn.disabled = true;
+      card.appendChild(btn);
+    }
+    grid.appendChild(card);
+  });
+}
+async function refreshConnectors(keepStatus){
+  if (!PROXY_URL){
+    renderConnectors(CONNECTOR_FALLBACK);
+    if (!keepStatus) setConnectorsStatus("Connectors coming soon — Hukix Terminal is available to download today.");
+    return;
+  }
+  try {
+    const data = await teamApi("/connectors");
+    renderConnectors(data.connectors || CONNECTOR_FALLBACK);
+    if (!keepStatus && !currentUser)
+      setConnectorsStatus("Sign in to connect your accounts.");
+    else if (!keepStatus) setConnectorsStatus("");
+  } catch (e) {
+    renderConnectors(CONNECTOR_FALLBACK);
+    if (!keepStatus) setConnectorsStatus(e.message, true);
+  }
+}
+/* Return from connector OAuth: ?connector=connected|failed|coming_soon|sign_in&name=github */
+(function handleConnectorReturn(){
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has("connector")) return;
+  const result = params.get("connector");
+  const name = params.get("name") || "";
+  params.delete("connector"); params.delete("name");
+  const qs = params.toString();
+  history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+  const label = (CONNECTOR_FALLBACK.find(c => c.name === name) || {}).label || name;
+  showView("connectors");
+  if (result === "connected") setConnectorsStatus(label + " connected. Ask Hukix about it in chat.");
+  else if (result === "coming_soon") setConnectorsStatus(label + " connector is coming soon.");
+  else if (result === "sign_in"){ openLogin(); setLoginStatus("Sign in first, then connect " + label + "."); }
+  else setConnectorsStatus("Connecting " + label + " did not complete. Please try again.", true);
+})();
+
 renderTeams();
 refreshApiKeys();
-loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); handleInviteLink(); acceptPendingInvite(); });
+refreshConnectors();
+loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); refreshConnectors(); handleInviteLink(); acceptPendingInvite(); });
 
 renderHistory();
 renderMessages();
