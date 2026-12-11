@@ -49,6 +49,49 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .hist-del:hover{color:#b91c1c;background:#fef2f2}
 .hist-empty{font-size:13px;color:var(--muted);padding:6px 10px}
 .side-foot{font-size:12px;color:var(--muted);padding:6px 10px;border-top:1px solid var(--border)}
+/* ---------- Teams ---------- */
+#teams-box{display:flex;flex-direction:column;gap:2px}
+.team-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;font-size:13.5px;cursor:pointer;color:var(--text);background:none;border:none;text-align:left;width:100%}
+.team-item:hover{background:var(--hover)}
+.team-item.active{background:var(--hover);font-weight:600}
+.team-dot{width:22px;height:22px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.team-item .team-name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-item .team-role{font-size:11px;color:var(--muted);text-transform:capitalize}
+#create-team{background:none;border:1px dashed var(--border);border-radius:9px;padding:8px 10px;font-size:13.5px;color:var(--text);text-align:left}
+#create-team:hover{background:var(--hover)}
+#create-team:disabled{opacity:.55;cursor:default}
+.teams-note{font-size:13px;color:var(--muted);padding:4px 10px;line-height:1.5}
+#context-bar{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--border);background:var(--surface)}
+#context-name{font-size:14.5px;font-weight:600}
+#context-sub{font-size:12.5px;color:var(--muted)}
+#context-bar .spacer{flex:1}
+#manage-team{background:none;border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text);display:none}
+#manage-team:hover{background:var(--hover)}
+#team-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:60;align-items:center;justify-content:center;padding:18px}
+#team-modal.show{display:flex}
+.team-card{background:var(--surface);border-radius:20px;box-shadow:0 12px 44px rgba(0,0,0,.18);width:100%;max-width:480px;max-height:88vh;overflow-y:auto;padding:28px;position:relative}
+.team-card h2{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.team-card .team-sub{color:var(--muted);font-size:13.5px;margin:6px 0 16px;line-height:1.55}
+.team-section{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:20px 0 8px}
+.member-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.member-row:last-child{border-bottom:none}
+.member-meta{flex:1;min-width:0}
+.member-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member-email{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.role-badge{font-size:11.5px;font-weight:600;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:3px 10px;text-transform:capitalize}
+.role-select{border:1px solid var(--border);border-radius:999px;padding:5px 9px;font-size:12.5px;font-family:inherit;background:var(--surface);color:var(--text)}
+.member-remove{background:none;border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:12.5px;color:var(--text)}
+.member-remove:hover{color:#b91c1c;border-color:#fecaca;background:#fef2f2}
+.invite-row{display:flex;gap:8px}
+.invite-row .login-input{flex:1;margin:0}
+.invite-row .login-submit{width:auto;margin:0;padding:10px 18px;white-space:nowrap}
+.pending-row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:13.5px;color:var(--muted)}
+.pending-row .pending-email{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-danger{background:none;border:1px solid #fecaca;color:#b91c1c;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600}
+.team-danger:hover{background:#fef2f2}
+.team-status{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:14px;min-height:20px;overflow-wrap:anywhere}
+.team-status.error{color:#b91c1c}
+.team-status a{overflow-wrap:anywhere}
 /* ---------- Main ---------- */
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #topbar{display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -183,6 +226,11 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="model">🧠 Capabilities</button>
     <button data-view="pricing">💳 Pricing</button>
   </nav>
+  <div class="side-label">Teams</div>
+  <div id="teams-box">
+    <div class="teams-note" id="teams-note">Teams coming soon</div>
+    <button id="create-team" disabled>+ Create team</button>
+  </div>
   <div class="side-label">Recent chats</div>
   <div id="history"></div>
   <div id="account">
@@ -198,6 +246,13 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <strong>Hukix</strong>
     <div class="spacer"></div>
     <button id="topbar-signin">Sign in</button>
+  </div>
+
+  <div id="context-bar">
+    <span id="context-name">Personal</span>
+    <span id="context-sub">Your own workspace</span>
+    <div class="spacer"></div>
+    <button id="manage-team">Members</button>
   </div>
 
   <!-- CHAT -->
@@ -329,6 +384,38 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       <button class="login-back" id="login-back">Use a different email</button>
     </div>
     <div class="login-status" id="login-status"></div>
+  </div>
+</div>
+
+<!-- TEAMS -->
+<div id="team-modal" role="dialog" aria-modal="true" aria-label="Teams">
+  <div class="team-card">
+    <button class="login-close" id="team-close" aria-label="Close">×</button>
+    <h2 id="team-modal-title">Create a team</h2>
+    <p class="team-sub" id="team-modal-sub">Work together on Hukix — invite teammates by email.</p>
+
+    <div id="team-create-box">
+      <input class="login-input" id="team-name-input" type="text" placeholder="Team name" maxlength="60">
+      <button class="login-submit" id="team-create-submit">Create team</button>
+    </div>
+
+    <div id="team-members-box" style="display:none">
+      <div class="team-section">Members</div>
+      <div id="members-list"></div>
+      <div id="team-invite-box" style="display:none">
+        <div class="team-section">Invite by email</div>
+        <div class="invite-row">
+          <input class="login-input" id="invite-email" type="email" placeholder="teammate@example.com" autocomplete="email">
+          <button class="login-submit" id="invite-send">Invite</button>
+        </div>
+        <div id="pending-invites"></div>
+      </div>
+      <div id="team-danger-box" style="display:none;margin-top:22px">
+        <button class="team-danger" id="team-delete">Delete team</button>
+      </div>
+    </div>
+
+    <div class="team-status" id="team-status"></div>
   </div>
 </div>
 
@@ -502,7 +589,8 @@ async function send(){
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content }))
+          messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
+          teamId: activeTeamId || undefined
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -610,6 +698,7 @@ function renderAccount(){
     box.innerHTML = '<button class="signin-btn" id="sidebar-signin">Sign in</button>';
     $("#sidebar-signin").addEventListener("click", openLogin);
     topBtn.textContent = "Sign in";
+    refreshTeams();
     return;
   }
   const name = currentUser.name || currentUser.email || "Hukix user";
@@ -640,6 +729,7 @@ function renderAccount(){
   row.append(meta, out);
   box.appendChild(row);
   topBtn.textContent = name.split(" ")[0];
+  refreshTeams();
 }
 async function loadMe(){
   if (!PROXY_URL) return;
@@ -662,7 +752,314 @@ async function loadMe(){
     if (!ok) openLogin(), setLoginStatus("Sign-in did not complete. Please try again.", true);
   }
 })();
-loadMe();
+/* ---------- Teams ---------- */
+let myTeams = [];
+let activeTeamId = null;
+try { activeTeamId = localStorage.getItem("hukix-active-team") || null; } catch (e) {}
+let modalTeam = null; // team shown in members panel
+
+function activeTeam(){ return myTeams.find(t => t.id === activeTeamId) || null; }
+function setTeamStatus(msg, isError, isHtml){
+  const el = $("#team-status");
+  if (isHtml) el.innerHTML = msg || ""; else el.textContent = msg || "";
+  el.className = "team-status" + (isError ? " error" : "");
+}
+async function teamApi(path, options){
+  const res = await fetch(PROXY_URL + path, Object.assign(
+    { credentials: "include", headers: { "Content-Type": "application/json" } }, options || {}));
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || "Something went wrong. Please try again.");
+  return data;
+}
+function renderTeams(){
+  const box = $("#teams-box");
+  box.innerHTML = "";
+  if (!PROXY_URL){
+    box.innerHTML = '<div class="teams-note">Teams coming soon</div>';
+    const btn = document.createElement("button");
+    btn.id = "create-team"; btn.textContent = "+ Create team"; btn.disabled = true;
+    box.appendChild(btn);
+  } else if (!currentUser){
+    box.innerHTML = '<div class="teams-note">Sign in to create a team</div>';
+    const btn = document.createElement("button");
+    btn.id = "create-team"; btn.textContent = "+ Create team";
+    btn.addEventListener("click", openLogin);
+    box.appendChild(btn);
+  } else {
+    const personal = document.createElement("button");
+    personal.className = "team-item" + (!activeTeamId ? " active" : "");
+    personal.innerHTML = '<span class="team-dot">P</span><span class="team-name">Personal</span>';
+    personal.addEventListener("click", () => selectTeam(null));
+    box.appendChild(personal);
+    myTeams.forEach(t => {
+      const item = document.createElement("button");
+      item.className = "team-item" + (t.id === activeTeamId ? " active" : "");
+      const dot = document.createElement("span"); dot.className = "team-dot";
+      dot.textContent = (t.name || "T").trim().charAt(0).toUpperCase();
+      const nm = document.createElement("span"); nm.className = "team-name"; nm.textContent = t.name;
+      const role = document.createElement("span"); role.className = "team-role"; role.textContent = t.role;
+      item.append(dot, nm, role);
+      item.addEventListener("click", () => selectTeam(t.id));
+      box.appendChild(item);
+    });
+    const btn = document.createElement("button");
+    btn.id = "create-team"; btn.textContent = "+ Create team";
+    btn.addEventListener("click", openCreateTeam);
+    box.appendChild(btn);
+  }
+  renderContextBar();
+}
+function renderContextBar(){
+  const t = activeTeam();
+  $("#context-name").textContent = t ? t.name : "Personal";
+  $("#context-sub").textContent = t
+    ? (t.memberCount + " of " + t.memberLimit + " members · " + t.plan + " plan · you are " + t.role)
+    : "Your own workspace";
+  $("#manage-team").style.display = t ? "" : "none";
+}
+function selectTeam(id){
+  activeTeamId = id;
+  try {
+    if (id) localStorage.setItem("hukix-active-team", id);
+    else localStorage.removeItem("hukix-active-team");
+  } catch (e) {}
+  renderTeams();
+  closeSidebar();
+}
+async function refreshTeams(){
+  if (!PROXY_URL || !currentUser){ myTeams = []; activeTeamId = null; renderTeams(); return; }
+  try {
+    const data = await teamApi("/teams");
+    myTeams = data.teams || [];
+    if (activeTeamId && !myTeams.some(t => t.id === activeTeamId)) activeTeamId = null;
+  } catch (e) { myTeams = []; }
+  renderTeams();
+}
+function openTeamModal(){ $("#team-modal").classList.add("show"); }
+function closeTeamModal(){ $("#team-modal").classList.remove("show"); }
+$("#team-close").addEventListener("click", closeTeamModal);
+$("#team-modal").addEventListener("click", e => { if (e.target.id === "team-modal") closeTeamModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeTeamModal(); });
+
+function openCreateTeam(){
+  modalTeam = null;
+  $("#team-modal-title").textContent = "Create a team";
+  $("#team-modal-sub").textContent = "Work together on Hukix — invite teammates by email. Free teams include up to 3 members.";
+  $("#team-create-box").style.display = "";
+  $("#team-members-box").style.display = "none";
+  $("#team-name-input").value = "";
+  setTeamStatus("");
+  openTeamModal();
+  $("#team-name-input").focus();
+}
+$("#team-create-submit").addEventListener("click", async () => {
+  const name = $("#team-name-input").value.trim();
+  if (name.length < 2){ setTeamStatus("Give your team a name (2+ characters).", true); return; }
+  const btn = $("#team-create-submit"); btn.disabled = true;
+  try {
+    const data = await teamApi("/teams", { method: "POST", body: JSON.stringify({ name }) });
+    await refreshTeams();
+    selectTeam(data.team.id);
+    openMembers(data.team.id);
+    setTeamStatus("Team created. Invite your teammates below.");
+  } catch (e) { setTeamStatus(e.message, true); }
+  btn.disabled = false;
+});
+$("#team-name-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("#team-create-submit").click();
+});
+
+$("#manage-team").addEventListener("click", () => { if (activeTeamId) openMembers(activeTeamId); });
+
+async function openMembers(teamId){
+  const t = myTeams.find(x => x.id === teamId);
+  modalTeam = t || null;
+  $("#team-modal-title").textContent = t ? t.name : "Team members";
+  $("#team-modal-sub").textContent = t
+    ? (t.memberCount + " of " + t.memberLimit + " members · " + t.plan + " plan")
+    : "";
+  $("#team-create-box").style.display = "none";
+  $("#team-members-box").style.display = "";
+  $("#members-list").innerHTML = '<div class="teams-note">Loading members…</div>';
+  $("#team-invite-box").style.display = "none";
+  $("#team-danger-box").style.display = "none";
+  setTeamStatus("");
+  openTeamModal();
+  try {
+    const data = await teamApi("/teams/" + encodeURIComponent(teamId) + "/members");
+    modalTeam = data.team;
+    renderMembers(data);
+  } catch (e) {
+    $("#members-list").innerHTML = "";
+    setTeamStatus(e.message, true);
+  }
+}
+function renderMembers(data){
+  const team = data.team;
+  const myRole = team.role;
+  const canManage = myRole === "owner" || myRole === "admin";
+  $("#team-modal-title").textContent = team.name;
+  $("#team-modal-sub").textContent =
+    team.memberCount + " of " + team.memberLimit + " members · " + team.plan + " plan · you are " + myRole;
+  const list = $("#members-list");
+  list.innerHTML = "";
+  (data.members || []).forEach(m => {
+    const row = document.createElement("div"); row.className = "member-row";
+    if (m.avatar){
+      const img = document.createElement("img");
+      img.className = "user-avatar"; img.src = m.avatar; img.alt = "";
+      row.appendChild(img);
+    } else {
+      const init = document.createElement("div");
+      init.className = "user-initial";
+      init.textContent = ((m.name || m.email || "H").trim().charAt(0) || "H").toUpperCase();
+      row.appendChild(init);
+    }
+    const meta = document.createElement("div"); meta.className = "member-meta";
+    const nm = document.createElement("div"); nm.className = "member-name";
+    nm.textContent = m.name || m.email || "Hukix user";
+    const em = document.createElement("div"); em.className = "member-email";
+    em.textContent = m.email || "";
+    meta.append(nm, em);
+    row.appendChild(meta);
+
+    const isMe = currentUser && m.userId === currentUser.id;
+    if (myRole === "owner" && m.role !== "owner"){
+      const sel = document.createElement("select");
+      sel.className = "role-select"; sel.title = "Change role";
+      ["member", "admin"].forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r; opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+        if (r === m.role) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      sel.addEventListener("change", async () => {
+        sel.disabled = true;
+        try {
+          await teamApi("/teams/" + encodeURIComponent(team.id) + "/members/" + encodeURIComponent(m.userId),
+            { method: "PATCH", body: JSON.stringify({ role: sel.value }) });
+          setTeamStatus("Role updated.");
+          await refreshTeams();
+        } catch (e) { setTeamStatus(e.message, true); sel.value = m.role; }
+        sel.disabled = false;
+      });
+      row.appendChild(sel);
+    } else {
+      const badge = document.createElement("span");
+      badge.className = "role-badge"; badge.textContent = m.role;
+      row.appendChild(badge);
+    }
+
+    const canRemove = m.role !== "owner" &&
+      (isMe || (canManage && !(myRole === "admin" && m.role === "admin")));
+    if (canRemove){
+      const rm = document.createElement("button");
+      rm.className = "member-remove"; rm.textContent = isMe ? "Leave" : "Remove";
+      rm.addEventListener("click", async () => {
+        if (!window.confirm(isMe ? "Leave this team?" : "Remove " + (m.name || m.email) + " from the team?")) return;
+        rm.disabled = true;
+        try {
+          await teamApi("/teams/" + encodeURIComponent(team.id) + "/members/" + encodeURIComponent(m.userId),
+            { method: "DELETE" });
+          if (isMe){ closeTeamModal(); activeTeamId = null; }
+          await refreshTeams();
+          if (!isMe) openMembers(team.id);
+        } catch (e) { setTeamStatus(e.message, true); rm.disabled = false; }
+      });
+      row.appendChild(rm);
+    }
+    list.appendChild(row);
+  });
+
+  $("#team-invite-box").style.display = canManage ? "" : "none";
+  const pending = $("#pending-invites");
+  pending.innerHTML = "";
+  (data.invites || []).forEach(inv => {
+    const row = document.createElement("div"); row.className = "pending-row";
+    const em = document.createElement("span"); em.className = "pending-email";
+    em.textContent = inv.email;
+    const badge = document.createElement("span"); badge.className = "role-badge";
+    badge.textContent = "Invited · " + inv.role;
+    row.append(em, badge);
+    pending.appendChild(row);
+  });
+  $("#team-danger-box").style.display = myRole === "owner" ? "" : "none";
+}
+$("#invite-send").addEventListener("click", async () => {
+  if (!modalTeam) return;
+  const email = $("#invite-email").value.trim();
+  if (!email){ setTeamStatus("Enter an email address to invite.", true); return; }
+  const btn = $("#invite-send"); btn.disabled = true;
+  try {
+    const data = await teamApi("/teams/" + encodeURIComponent(modalTeam.id) + "/invite",
+      { method: "POST", body: JSON.stringify({ email, role: "member" }) });
+    $("#invite-email").value = "";
+    const inv = data.invite || {};
+    if (inv.emailed) setTeamStatus("Invite sent to " + email + ".");
+    else setTeamStatus('Invite created for ' + esc(email) + '. Share this link: <a href="' + esc(inv.inviteUrl || "#") + '">' + esc(inv.inviteUrl || "") + "</a>", false, true);
+    openMembers(modalTeam.id).then(() => {
+      if (inv.emailed) setTeamStatus("Invite sent to " + email + ".");
+      else setTeamStatus('Invite created for ' + esc(email) + '. Share this link: <a href="' + esc(inv.inviteUrl || "#") + '">' + esc(inv.inviteUrl || "") + "</a>", false, true);
+    });
+  } catch (e) { setTeamStatus(e.message, true); }
+  btn.disabled = false;
+});
+$("#invite-email").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("#invite-send").click();
+});
+$("#team-delete").addEventListener("click", async () => {
+  if (!modalTeam) return;
+  if (!window.confirm("Delete team \"" + modalTeam.name + "\" for everyone? This cannot be undone.")) return;
+  const btn = $("#team-delete"); btn.disabled = true;
+  try {
+    await teamApi("/teams/" + encodeURIComponent(modalTeam.id), { method: "DELETE" });
+    if (activeTeamId === modalTeam.id) activeTeamId = null;
+    closeTeamModal();
+    await refreshTeams();
+  } catch (e) { setTeamStatus(e.message, true); }
+  btn.disabled = false;
+});
+
+/* Invite link: hukix.tech/?invite=<token> */
+async function handleInviteLink(){
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("invite");
+  if (!token) return;
+  params.delete("invite");
+  const qs = params.toString();
+  history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+  if (!PROXY_URL) return;
+  if (!currentUser){
+    try { sessionStorage.setItem("hukix-pending-invite", token); } catch (e) {}
+    openLogin();
+    setLoginStatus("Sign in with the invited email to join the team.");
+    return;
+  }
+  await acceptInvite(token);
+}
+async function acceptInvite(token){
+  try {
+    const data = await teamApi("/teams/invite/accept",
+      { method: "POST", body: JSON.stringify({ token }) });
+    await refreshTeams();
+    selectTeam(data.team.id);
+    openMembers(data.team.id);
+    setTeamStatus("Welcome to " + data.team.name + "!");
+  } catch (e) {
+    openCreateTeam();
+    setTeamStatus(e.message, true);
+  }
+}
+async function acceptPendingInvite(){
+  let token = null;
+  try { token = sessionStorage.getItem("hukix-pending-invite"); } catch (e) {}
+  if (!token || !currentUser || !PROXY_URL) return;
+  try { sessionStorage.removeItem("hukix-pending-invite"); } catch (e) {}
+  await acceptInvite(token);
+}
+
+renderTeams();
+loadMe().then(() => { refreshTeams(); handleInviteLink(); acceptPendingInvite(); });
 
 renderHistory();
 renderMessages();
