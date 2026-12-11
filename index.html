@@ -92,6 +92,25 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .team-status{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:14px;min-height:20px;overflow-wrap:anywhere}
 .team-status.error{color:#b91c1c}
 .team-status a{overflow-wrap:anywhere}
+/* ---------- API keys ---------- */
+.key-create-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.key-create-row .login-input{flex:1;min-width:180px;margin:0}
+.key-create-row .role-select{padding:10px 12px;border-radius:12px;font-size:14px}
+.key-create-row .login-submit{width:auto;margin:0;padding:10px 20px;white-space:nowrap}
+#new-key-box{display:none;border:1px solid var(--text);border-radius:14px;padding:16px;margin:16px 0;background:var(--sidebar)}
+#new-key-box.show{display:block}
+#new-key-value{font-family:ui-monospace,Consolas,monospace;font-size:14px;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin:10px 0}
+.key-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.key-row:last-child{border-bottom:none}
+.key-meta{flex:1;min-width:0}
+.key-name{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key-sub{font-size:12.5px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.key-prefix{font-family:ui-monospace,Consolas,monospace}
+.copy-key-btn{background:var(--text);color:#fff;border:none;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600}
+.copy-key-btn:hover{background:#2f2f2f}
+.example-code{background:#0d0d0d;color:#f4f4f4;border-radius:12px;padding:16px;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;font-size:13px;line-height:1.6;margin:12px 0;white-space:pre}
+.pro-badge{display:inline-block;background:var(--text);color:#fff;font-size:10px;font-weight:700;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:1px;letter-spacing:.04em}
+.mode-group button.locked{color:var(--muted)}
 /* ---------- Main ---------- */
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #topbar{display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -225,6 +244,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="download">⬇ Download</button>
     <button data-view="model">🧠 Capabilities</button>
     <button data-view="pricing">💳 Pricing</button>
+    <button data-view="apikeys">🔑 API Keys</button>
   </nav>
   <div class="side-label">Teams</div>
   <div id="teams-box">
@@ -274,12 +294,12 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
         <div class="composer-row">
           <div class="mode-group" id="mode-group">
             <button data-mode="chat" class="on">Chat</button>
-            <button data-mode="code">Code</button>
+            <button data-mode="code" id="mode-code" class="locked">Hukix Code<span class="pro-badge" id="code-pro-badge">PRO</span></button>
           </div>
           <button id="send">Send ↑</button>
         </div>
       </div>
-      <div class="composer-hint">Enter to send · Shift+Enter for a new line</div>
+      <div class="composer-hint" id="composer-hint">Enter to send · Shift+Enter for a new line</div>
     </div>
   </section>
 
@@ -337,21 +357,67 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
           <div class="price">$0</div><div class="per">forever</div>
           <ul>
             <li>Hukix Terminal download</li>
-            <li>Hukix chat access</li>
+            <li>General Hukix chat access</li>
             <li>Community support</li>
           </ul>
+          <p style="margin-top:14px;font-size:14px;color:var(--muted)">Hukix Code and API keys are available on the Pro plan only.</p>
         </div>
         <div class="tier pro">
           <h3>Pro<span class="badge">Coming soon</span></h3>
           <div class="price">—</div><div class="per">price announced at launch</div>
           <ul>
             <li>Hosted Hukix chat on hukix.tech</li>
+            <li><b>Hukix Code</b> mode (Pro only)</li>
+            <li><b>API keys</b> — up to 10 keys for your own apps (Pro only)</li>
             <li>Higher usage limits</li>
             <li>Priority access to new features</li>
           </ul>
         </div>
       </div>
       <p>Want Pro when it launches? Watch this space — hukix.tech.</p>
+    </div>
+    <footer>Hukix · hukix.tech</footer>
+  </section>
+
+  <!-- API KEYS -->
+  <section class="view" id="view-apikeys">
+    <div class="page">
+      <h1>API Keys</h1>
+      <p class="lede">Use Hukix 2.0 in your own app or code. Create a key, send it with each request, and your usage counts on your Hukix account — or on your team, for a team key.</p>
+      <p><b>API keys are available on the Pro plan.</b> Pro includes up to 10 API keys.</p>
+
+      <div id="apikeys-status" class="team-status"></div>
+
+      <div class="key-create-row" id="key-create-row">
+        <input class="login-input" id="key-name-input" type="text" placeholder="Key name (e.g. My app)" maxlength="60">
+        <select class="role-select" id="key-scope-select" title="Key owner">
+          <option value="">Personal</option>
+        </select>
+        <button class="login-submit" id="key-create-submit">Create API key</button>
+      </div>
+
+      <div id="new-key-box">
+        <b>Copy your new API key now.</b>
+        <div id="new-key-value"></div>
+        <button class="copy-key-btn" id="new-key-copy">Copy key</button>
+        <p style="margin-top:10px"><b>Warning:</b> this key is shown only once and will not be shown again. Store it somewhere safe — if you lose it, revoke it and create a new one.</p>
+      </div>
+
+      <h2>Your keys</h2>
+      <div id="keys-list"><div class="teams-note">API keys coming soon</div></div>
+
+      <h2>Use your key</h2>
+      <p>Send a chat request with your key in the <code>Authorization</code> header:</p>
+      <div class="example-code">curl https://api.hukix.tech/chat \
+  -H "Authorization: Bearer hk_live_YOUR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "hukix-2.0",
+    "messages": [
+      {"role": "user", "content": "Write a debounce function in JavaScript"}
+    ]
+  }'</div>
+      <p>The reply comes back as JSON with the answer in <code>reply</code>. Keep your key secret — anyone with the key can use your account's usage. Revoke a key above if it ever leaks.</p>
     </div>
     <footer>Hukix · hukix.tech</footer>
   </section>
@@ -447,6 +513,7 @@ function showView(name){
   document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("active", b.dataset.view === name));
   closeSidebar();
   if (name === "chat") $("#input").focus();
+  if (name === "apikeys") refreshApiKeys();
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 function closeSidebar(){ $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
@@ -545,10 +612,33 @@ SUGGESTIONS.forEach(s => {
   $("#chips").appendChild(chip);
 });
 
-/* ---------- Mode ---------- */
+/* ---------- Mode (Hukix Code = Pro only, general chat free) ---------- */
+function codeUnlocked(){
+  if (currentUser && currentUser.plan === "pro") return true;
+  const t = (typeof activeTeam === "function") ? activeTeam() : null;
+  return !!(t && t.plan === "pro");
+}
+function updateCodeLock(){
+  const unlocked = codeUnlocked();
+  const btn = $("#mode-code");
+  btn.classList.toggle("locked", !unlocked);
+  $("#code-pro-badge").style.display = unlocked ? "none" : "";
+  btn.title = unlocked ? "Hukix Code" : "Hukix Code is available on the Pro plan";
+  if (!unlocked && mode === "code"){
+    mode = "chat";
+    document.querySelectorAll("#mode-group button").forEach(x =>
+      x.classList.toggle("on", x.dataset.mode === "chat"));
+  }
+}
 document.querySelectorAll("#mode-group button").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.mode === "code" && !codeUnlocked()){
+    $("#composer-hint").textContent =
+      "Hukix Code is available on the Pro plan — upgrade to Pro to unlock it. General chat stays free.";
+    return;
+  }
   mode = b.dataset.mode;
   document.querySelectorAll("#mode-group button").forEach(x => x.classList.toggle("on", x === b));
+  $("#composer-hint").textContent = "Enter to send · Shift+Enter for a new line";
 }));
 
 /* ---------- Composer ---------- */
@@ -590,6 +680,7 @@ async function send(){
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
+          mode: mode,
           teamId: activeTeamId || undefined
         })
       });
@@ -812,6 +903,8 @@ function renderTeams(){
     box.appendChild(btn);
   }
   renderContextBar();
+  updateCodeLock();
+  renderKeyScope();
 }
 function renderContextBar(){
   const t = activeTeam();
@@ -1062,8 +1155,152 @@ async function acceptPendingInvite(){
   await acceptInvite(token);
 }
 
+/* ---------- API Keys (Pro only) ---------- */
+let myKeys = [];
+function setKeysStatus(msg, isError){
+  const el = $("#apikeys-status");
+  el.textContent = msg || "";
+  el.className = "team-status" + (isError ? " error" : "");
+}
+function keyScopeIsPro(){
+  const teamId = $("#key-scope-select").value;
+  if (!teamId) return !!(currentUser && currentUser.plan === "pro");
+  const t = myTeams.find(x => x.id === teamId);
+  return !!(t && t.plan === "pro");
+}
+function renderKeyScope(){
+  const sel = $("#key-scope-select");
+  const keep = sel.value;
+  sel.innerHTML = "";
+  const personal = document.createElement("option");
+  personal.value = "";
+  personal.textContent = "Personal" + (currentUser && currentUser.plan === "pro" ? "" : " (Pro)");
+  sel.appendChild(personal);
+  myTeams
+    .filter(t => t.role === "owner" || t.role === "admin")
+    .forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t.id;
+      opt.textContent = t.name + (t.plan === "pro" ? "" : " (Pro)");
+      sel.appendChild(opt);
+    });
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  updateKeyCreateState();
+}
+function updateKeyCreateState(){
+  const btn = $("#key-create-submit");
+  const nameInput = $("#key-name-input");
+  if (!PROXY_URL){
+    btn.disabled = true; nameInput.disabled = true;
+    setKeysStatus("API keys coming soon — Hukix Terminal is available to download today.");
+    return;
+  }
+  if (!currentUser){
+    btn.disabled = true; nameInput.disabled = true;
+    setKeysStatus("Sign in to manage API keys. API keys are available on the Pro plan.");
+    return;
+  }
+  const pro = keyScopeIsPro();
+  btn.disabled = !pro;
+  nameInput.disabled = !pro;
+  setKeysStatus(pro ? "" :
+    "API keys are available on the Pro plan. Upgrade to Pro to create an API key.");
+}
+$("#key-scope-select").addEventListener("change", updateKeyCreateState);
+function fmtKeyDate(iso){
+  if (!iso) return "never";
+  const d = new Date(iso);
+  return isNaN(d) ? iso : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function renderKeys(){
+  const list = $("#keys-list");
+  list.innerHTML = "";
+  if (!PROXY_URL){
+    list.innerHTML = '<div class="teams-note">API keys coming soon</div>';
+    return;
+  }
+  if (!currentUser){
+    list.innerHTML = '<div class="teams-note">Sign in to see your API keys</div>';
+    return;
+  }
+  if (!myKeys.length){
+    list.innerHTML = '<div class="teams-note">No API keys yet' +
+      (currentUser.plan === "pro" ? " — create your first key above." : ". API keys are available on the Pro plan.") + "</div>";
+    return;
+  }
+  myKeys.forEach(k => {
+    const row = document.createElement("div"); row.className = "key-row";
+    const meta = document.createElement("div"); meta.className = "key-meta";
+    const nm = document.createElement("div"); nm.className = "key-name";
+    nm.textContent = k.name + (k.teamName ? " · " + k.teamName : "");
+    const sub = document.createElement("div"); sub.className = "key-sub";
+    const prefix = document.createElement("span"); prefix.className = "key-prefix";
+    prefix.textContent = k.prefix;
+    sub.append(prefix, document.createTextNode(
+      " · Created " + fmtKeyDate(k.created) + " · Last used " + fmtKeyDate(k.lastUsed)));
+    meta.append(nm, sub);
+    const revoke = document.createElement("button");
+    revoke.className = "member-remove"; revoke.textContent = "Revoke";
+    revoke.addEventListener("click", async () => {
+      if (!window.confirm("Revoke API key \"" + k.name + "\" (" + k.prefix + ")? Apps using it will stop working immediately.")) return;
+      revoke.disabled = true;
+      try {
+        await teamApi("/api-keys/" + encodeURIComponent(k.id), { method: "DELETE" });
+        setKeysStatus("API key revoked.");
+        await refreshApiKeys(true);
+      } catch (e) { setKeysStatus(e.message, true); revoke.disabled = false; }
+    });
+    row.append(meta, revoke);
+    list.appendChild(row);
+  });
+}
+async function refreshApiKeys(keepStatus){
+  renderKeyScope();
+  if (!PROXY_URL || !currentUser){ myKeys = []; renderKeys(); return; }
+  try {
+    const data = await teamApi("/api-keys");
+    myKeys = data.keys || [];
+  } catch (e) {
+    myKeys = [];
+    if (!keepStatus) setKeysStatus(e.message, true);
+  }
+  renderKeys();
+  if (!keepStatus) updateKeyCreateState();
+}
+$("#key-create-submit").addEventListener("click", async () => {
+  if (!keyScopeIsPro()){
+    setKeysStatus("API keys are available on the Pro plan. Upgrade to Pro to create an API key.", true);
+    return;
+  }
+  const name = $("#key-name-input").value.trim() || "API key";
+  const teamId = $("#key-scope-select").value || undefined;
+  const btn = $("#key-create-submit"); btn.disabled = true;
+  try {
+    const data = await teamApi("/api-keys", {
+      method: "POST", body: JSON.stringify({ name, teamId })
+    });
+    $("#key-name-input").value = "";
+    $("#new-key-value").textContent = data.key;
+    $("#new-key-box").classList.add("show");
+    $("#new-key-copy").textContent = "Copy key";
+    setKeysStatus("");
+    await refreshApiKeys(true);
+  } catch (e) { setKeysStatus(e.message, true); }
+  btn.disabled = !keyScopeIsPro();
+});
+$("#key-name-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !$("#key-create-submit").disabled) $("#key-create-submit").click();
+});
+$("#new-key-copy").addEventListener("click", () => {
+  const key = $("#new-key-value").textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(key);
+  $("#new-key-copy").textContent = "Copied";
+  setTimeout(() => $("#new-key-copy").textContent = "Copy key", 1400);
+});
+
 renderTeams();
-loadMe().then(() => { refreshTeams(); handleInviteLink(); acceptPendingInvite(); });
+refreshApiKeys();
+loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); handleInviteLink(); acceptPendingInvite(); });
 
 renderHistory();
 renderMessages();
