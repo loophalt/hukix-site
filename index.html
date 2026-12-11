@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hukix — AI Coding Agent</title>
-<meta name="description" content="Hukix is an AI coding agent trained on 36,000 merged pull requests. Chat with the agent, or download Hukix Terminal for Windows and code from your terminal.">
+<meta name="description" content="Hukix is an AI coding agent that writes, fixes, and explains code. Chat with the agent, or download Hukix Terminal for Windows and code from your terminal.">
 <meta property="og:title" content="Hukix — AI Coding Agent">
-<meta property="og:description" content="An AI coding agent trained on real merged pull requests. Chat, or download Hukix Terminal for Windows.">
+<meta property="og:description" content="An AI coding agent that writes, fixes, and explains code. Chat, or download Hukix Terminal for Windows.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hukix.tech/">
 <meta name="twitter:card" content="summary">
@@ -141,12 +141,12 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
   <nav id="nav">
     <button data-view="chat" class="active">💬 Chat</button>
     <button data-view="download">⬇ Download</button>
-    <button data-view="model">🧠 Model</button>
+    <button data-view="model">🧠 Capabilities</button>
     <button data-view="pricing">💳 Pricing</button>
   </nav>
   <div class="side-label">Recent chats</div>
   <div id="history"></div>
-  <div class="side-foot">Trained on 36,000 merged PRs<br>hukix.tech</div>
+  <div class="side-foot">Write · fix · explain code<br>hukix.tech</div>
 </aside>
 
 <main id="main">
@@ -162,7 +162,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       <div id="chat-inner">
         <div id="welcome">
           <h1>What should we <span>build</span> today?</h1>
-          <p>Hukix is an AI coding agent trained on real merged pull requests.</p>
+          <p>Hukix is an AI coding agent that writes, fixes, and explains code.</p>
           <div class="chips" id="chips"></div>
         </div>
         <div id="messages"></div>
@@ -209,17 +209,19 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
   <!-- MODEL -->
   <section class="view" id="view-model">
     <div class="page">
-      <h1>The Hukix model</h1>
-      <p class="lede">Hukix is trained on how real developers actually fix real issues: a GitHub issue paired with the merged pull request that resolved it — reviewed, accepted code, not just raw files.</p>
+      <h1>What Hukix can do</h1>
+      <p class="lede">Hukix is an AI coding agent that works the way a careful developer does: it reads your codebase first, explains its plan, and proposes edits and commands for your approval before anything changes.</p>
       <div class="stats">
-        <div class="stat"><div class="num">36,000</div><div class="lbl">coding pairs trained so far</div></div>
-        <div class="stat"><div class="num">72</div><div class="lbl">trained adapters (500 pairs each)</div></div>
-        <div class="stat"><div class="num">447,703</div><div class="lbl">clean pairs collected &amp; verified</div></div>
-        <div class="stat"><div class="num">14B</div><div class="lbl">Hukix model size</div></div>
+        <div class="stat"><div class="num">Write</div><div class="lbl">new features, functions, and whole files from a plain description</div></div>
+        <div class="stat"><div class="num">Fix</div><div class="lbl">bugs, failing tests, and broken builds — with the cause explained</div></div>
+        <div class="stat"><div class="num">Explain</div><div class="lbl">unfamiliar code, errors, and concepts in clear language</div></div>
+        <div class="stat"><div class="num">Refactor</div><div class="lbl">clean up, modernise, and restructure existing code safely</div></div>
       </div>
-      <h2>How it's built</h2>
-      <p>Training data comes only from permissively licensed open-source repositories (MIT / Apache-2.0 / BSD / ISC). Every pair is deduplicated, licence-checked, and sample-verified against GitHub — the PR must exist, be merged, and match. Pairs are trained in batches of 500 as LoRA adapters, then merged: the first merged model, <code>hukix-coding-merged-v1</code>, combines 26 adapters (13,000 pairs), and a larger merge from all 72 adapters is next.</p>
-      <div class="warn"><b>Status:</b> Hukix runs on its own trained model — no third-party models. Live hosting of the Hukix model is being set up; chat on this site opens as soon as our own serving is ready.</div>
+      <h2>Works across your stack</h2>
+      <p>Python, JavaScript, TypeScript, React, Node.js, Java, C#, Go, Rust, PHP, SQL, HTML/CSS, and more. Hukix reads files, searches your project, and follows your existing patterns and conventions instead of dropping in generic code.</p>
+      <h2>Two ways to use it</h2>
+      <p><b>Chat</b> — ask questions, generate code, and debug right here in the browser. <b>Hukix Terminal</b> — a Windows terminal agent that works inside your project folder: interactive sessions, one-shot tasks, file search, and diffs shown before every edit, with your approval required for changes and commands.</p>
+      <div class="warn"><b>Status:</b> live chat is coming soon. Hukix Terminal for Windows is available to download today.</div>
     </div>
     <footer>Hukix · hukix.tech</footer>
   </section>
@@ -235,7 +237,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
           <div class="price">$0</div><div class="per">forever</div>
           <ul>
             <li>Hukix Terminal download</li>
-            <li>Hukix model access</li>
+            <li>Hukix chat access</li>
             <li>Community support</li>
           </ul>
         </div>
@@ -245,7 +247,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
           <ul>
             <li>Hosted Hukix chat on hukix.tech</li>
             <li>Higher usage limits</li>
-            <li>Priority access to new models</li>
+            <li>Priority access to new features</li>
           </ul>
         </div>
       </div>
@@ -392,7 +394,7 @@ input.addEventListener("keydown", e => {
 });
 $("#send").addEventListener("click", send);
 
-const OFFLINE_MSG = "<b>Hukix live chat is coming soon.</b> Our own trained Hukix model is being hosted — chat opens right here as soon as it's ready. " +
+const OFFLINE_MSG = "<b>Hukix live chat is coming soon.</b> Chat opens right here as soon as it's ready. " +
   "Meanwhile, <a href=\"https://github.com/loophalt/hukix-cli/releases/download/v0.2.0/hukix.exe\">download Hukix Terminal for Windows</a>.";
 
 async function send(){
@@ -413,7 +415,7 @@ async function send(){
   const bubble = addMessageEl("assistant", "");
   bubble.innerHTML = '<span class="typing"></span>';
 
-  // Hukix model hosting is being set up — no third-party provider is used.
+  // Live chat is coming soon.
   await new Promise(r => setTimeout(r, 600));
   bubble.innerHTML = '<div class="notice">' + OFFLINE_MSG + "</div>";
   chat.messages.push({ role: "assistant", content: OFFLINE_MSG, notice: true });
