@@ -133,6 +133,26 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .approve-btn:hover{background:#2f2f2f}
 .approve-btn.cancel{background:none;color:var(--text);border:1px solid var(--border)}
 .approve-btn[disabled]{opacity:.5;cursor:default}
+/* ---------- Usage ---------- */
+.usage-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:22px;margin:16px 0}
+.usage-card h3{font-size:16px;font-weight:600}
+.usage-big{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:8px 0 2px}
+.usage-big small{font-size:16px;color:var(--muted);font-weight:500}
+.usage-sub{font-size:13.5px;color:var(--muted)}
+.usage-bar{height:10px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:14px 0 6px}
+.usage-bar-fill{height:100%;background:var(--accent);border-radius:999px;min-width:0;transition:width .4s}
+.usage-bar-fill.full{background:#b91c1c}
+.usage-chart{display:flex;align-items:flex-end;gap:10px;height:130px;margin-top:18px}
+.usage-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.usage-col-bar{width:100%;max-width:44px;background:var(--accent);border-radius:6px 6px 0 0;min-height:3px}
+.usage-col-count{font-size:12px;font-weight:600}
+.usage-col-day{font-size:11.5px;color:var(--muted)}
+.usage-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border)}
+.usage-row:last-child{border-bottom:none}
+.usage-row .usage-meta{flex:1;min-width:0}
+.usage-row .usage-name{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.usage-row .usage-detail{font-size:12.5px;color:var(--muted);margin-top:2px}
+.usage-row .usage-num{font-size:14.5px;font-weight:700;white-space:nowrap}
 /* ---------- Main ---------- */
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #topbar{display:none;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -282,6 +302,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="pricing">💳 Pricing</button>
     <button data-view="apikeys">🔑 API Keys</button>
     <button data-view="connectors">🔌 Connectors</button>
+    <button data-view="usage">📊 Usage</button>
   </nav>
   <div class="side-label">Teams</div>
   <div id="teams-box">
@@ -487,6 +508,17 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     </div>
     <footer>Hukix · hukix.tech</footer>
   </section>
+
+  <!-- USAGE -->
+  <section class="view" id="view-usage">
+    <div class="page">
+      <h1>Usage</h1>
+      <p class="lede">Your Hukix usage — messages today, your daily limit, and the last 7 days.</p>
+      <div id="usage-status" class="team-status"></div>
+      <div id="usage-body"></div>
+    </div>
+    <footer>Hukix · hukix.tech</footer>
+  </section>
 </main>
 
 <!-- LOGIN -->
@@ -581,6 +613,7 @@ function showView(name){
   if (name === "chat") $("#input").focus();
   if (name === "apikeys") refreshApiKeys();
   if (name === "connectors") refreshConnectors();
+  if (name === "usage") refreshUsage();
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -1544,6 +1577,107 @@ async function refreshConnectors(keepStatus){
   else if (result === "sign_in"){ openLogin(); setLoginStatus("Sign in first, then connect " + label + "."); }
   else setConnectorsStatus("Connecting " + label + " did not complete. Please try again.", true);
 })();
+
+/* ---------- Usage ---------- */
+function setUsageStatus(msg, isError){
+  const el = $("#usage-status");
+  el.textContent = msg || "";
+  el.className = "team-status" + (isError ? " error" : "");
+}
+function usageBar(today, limit){
+  const pct = limit > 0 ? Math.min(100, Math.round(today / limit * 100)) : 0;
+  const bar = document.createElement("div"); bar.className = "usage-bar";
+  const fill = document.createElement("div");
+  fill.className = "usage-bar-fill" + (today >= limit && limit > 0 ? " full" : "");
+  fill.style.width = pct + "%";
+  bar.appendChild(fill);
+  return bar;
+}
+function usageChart(history){
+  const chart = document.createElement("div"); chart.className = "usage-chart";
+  const max = Math.max(1, ...history.map(d => d.count || 0));
+  const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  history.forEach((d, i) => {
+    const col = document.createElement("div"); col.className = "usage-col";
+    const count = document.createElement("div"); count.className = "usage-col-count";
+    count.textContent = d.count;
+    const bar = document.createElement("div"); bar.className = "usage-col-bar";
+    bar.style.height = Math.max(3, Math.round((d.count || 0) / max * 78)) + "px";
+    bar.title = d.date + ": " + d.count + " messages";
+    const day = document.createElement("div"); day.className = "usage-col-day";
+    day.textContent = i === history.length - 1 ? "Today" : days[new Date(d.date + "T00:00:00Z").getUTCDay()];
+    col.append(count, bar, day);
+    chart.appendChild(col);
+  });
+  return chart;
+}
+function usageCard(title, today, limit, sub, history){
+  const card = document.createElement("div"); card.className = "usage-card";
+  const h = document.createElement("h3"); h.textContent = title;
+  const big = document.createElement("div"); big.className = "usage-big";
+  big.textContent = today;
+  const small = document.createElement("small");
+  small.textContent = " / " + limit + " messages today";
+  big.appendChild(small);
+  const s = document.createElement("div"); s.className = "usage-sub"; s.textContent = sub;
+  card.append(h, big, s, usageBar(today, limit));
+  if (history && history.length) card.appendChild(usageChart(history));
+  return card;
+}
+async function refreshUsage(){
+  const body = $("#usage-body");
+  if (!PROXY_URL){ body.innerHTML = ""; setUsageStatus("Usage is coming soon."); return; }
+  if (!currentUser){
+    body.innerHTML = "";
+    setUsageStatus("Sign in to see your usage.");
+    const btn = document.createElement("button");
+    btn.className = "connector-btn"; btn.textContent = "Sign in";
+    btn.addEventListener("click", openLogin);
+    body.appendChild(btn);
+    return;
+  }
+  setUsageStatus("Loading your usage…");
+  try {
+    const data = await teamApi("/usage");
+    setUsageStatus("");
+    body.innerHTML = "";
+    const planLabel = data.plan === "pro" ? "Pro" : "Free";
+    body.appendChild(usageCard(
+      "Your usage · " + planLabel + " plan", data.today, data.limit,
+      data.remaining + " messages left today · " + data.total7Days + " in the last 7 days. Limit resets at midnight UTC.",
+      data.last7Days));
+    (data.teams || []).forEach(t => {
+      body.appendChild(usageCard(
+        t.name + " (team · " + (t.plan === "pro" ? "Pro" : "Free") + ")",
+        t.today, t.limit,
+        t.remaining + " team messages left today · " + t.total7Days + " in the last 7 days · you are " + t.role + ".",
+        t.last7Days));
+    });
+    if ((data.apiKeys || []).length){
+      const card = document.createElement("div"); card.className = "usage-card";
+      const h = document.createElement("h3"); h.textContent = "API key usage";
+      card.appendChild(h);
+      data.apiKeys.forEach(k => {
+        const row = document.createElement("div"); row.className = "usage-row";
+        const meta = document.createElement("div"); meta.className = "usage-meta";
+        const nm = document.createElement("div"); nm.className = "usage-name";
+        nm.textContent = k.name + (k.teamName ? " · " + k.teamName : "");
+        const det = document.createElement("div"); det.className = "usage-detail";
+        det.textContent = k.prefix + " · " + k.total7Days + " messages in the last 7 days" +
+          (k.lastUsed ? " · last used " + new Date(k.lastUsed).toLocaleDateString() : " · never used");
+        meta.append(nm, det);
+        const num = document.createElement("div"); num.className = "usage-num";
+        num.textContent = k.today + " today";
+        row.append(meta, num);
+        card.appendChild(row);
+      });
+      body.appendChild(card);
+    }
+  } catch (e) {
+    body.innerHTML = "";
+    setUsageStatus(e.message, true);
+  }
+}
 
 renderTeams();
 refreshApiKeys();
