@@ -745,11 +745,15 @@ async function loadMe(){
 (function handleLoginReturn(){
   const params = new URLSearchParams(window.location.search);
   if (params.has("login")){
-    const ok = params.get("login") === "ok";
+    const loginResult = params.get("login");
+    const ok = loginResult === "ok";
     params.delete("login");
     const qs = params.toString();
     history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
-    if (!ok) openLogin(), setLoginStatus("Sign-in did not complete. Please try again.", true);
+    if (!ok) openLogin(), setLoginStatus(
+      loginResult === "ip_blocked"
+        ? "An account already exists on this connection. Please sign in with your existing account."
+        : "Sign-in did not complete. Please try again.", true);
   }
 })();
 /* ---------- Teams ---------- */
