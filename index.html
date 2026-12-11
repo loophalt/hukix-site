@@ -513,7 +513,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
   <section class="view" id="view-usage">
     <div class="page">
       <h1>Usage</h1>
-      <p class="lede">Your Hukix usage — messages today, your daily limit, and the last 7 days.</p>
+      <p class="lede">Your Hukix usage — a 5-hour rolling window and a weekly cap, counted in tokens. Hukix Code counts double.</p>
       <div id="usage-status" class="team-status"></div>
       <div id="usage-body"></div>
     </div>
@@ -867,6 +867,13 @@ async function send(){
         replyText = data.reply;
         toolActivity = data.toolActivity || [];
         pendingApproval = data.pendingApproval || null;
+      }
+      else if (data.error === "usage_limit"){
+        const when = data.resetAt ? new Date(data.resetAt).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"}) : "";
+        noticeHtml = "<b>Usage limit reached</b> — " +
+          (data.scope === "weekly" ? "you have used your weekly Hukix quota." : "you have used your Hukix quota for this 5-hour window.") +
+          (when ? " Your quota starts coming back <b>" + esc(when) + "</b>." : "") +
+          ' <a href="#" onclick="showView(\'usage\');return false;">See your usage</a>';
       }
       else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
     } catch (e) {
@@ -1584,26 +1591,40 @@ function setUsageStatus(msg, isError){
   el.textContent = msg || "";
   el.className = "team-status" + (isError ? " error" : "");
 }
-function usageBar(today, limit){
-  const pct = limit > 0 ? Math.min(100, Math.round(today / limit * 100)) : 0;
+function fmtTok(n){
+  n = n || 0;
+  if (n >= 1000000) return (Math.round(n / 100000) / 10) + "M";
+  if (n >= 1000) return (Math.round(n / 100) / 10) + "k";
+  return String(n);
+}
+function resetText(resetAt){
+  if (!resetAt) return "";
+  const ms = new Date(resetAt) - Date.now();
+  if (ms <= 0) return "quota is coming back now";
+  const h = Math.floor(ms / 3600000), m = Math.round((ms % 3600000) / 60000);
+  const when = new Date(resetAt).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"});
+  return "starts coming back " + when + " (in " + (h ? h + "h " : "") + m + "m)";
+}
+function usageBar(used, limit){
+  const pct = limit > 0 ? Math.min(100, Math.round(used / limit * 100)) : 0;
   const bar = document.createElement("div"); bar.className = "usage-bar";
   const fill = document.createElement("div");
-  fill.className = "usage-bar-fill" + (today >= limit && limit > 0 ? " full" : "");
+  fill.className = "usage-bar-fill" + (used >= limit && limit > 0 ? " full" : "");
   fill.style.width = pct + "%";
   bar.appendChild(fill);
   return bar;
 }
 function usageChart(history){
   const chart = document.createElement("div"); chart.className = "usage-chart";
-  const max = Math.max(1, ...history.map(d => d.count || 0));
+  const max = Math.max(1, ...history.map(d => d.tokens || 0));
   const days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   history.forEach((d, i) => {
     const col = document.createElement("div"); col.className = "usage-col";
     const count = document.createElement("div"); count.className = "usage-col-count";
-    count.textContent = d.count;
+    count.textContent = fmtTok(d.tokens);
     const bar = document.createElement("div"); bar.className = "usage-col-bar";
-    bar.style.height = Math.max(3, Math.round((d.count || 0) / max * 78)) + "px";
-    bar.title = d.date + ": " + d.count + " messages";
+    bar.style.height = Math.max(3, Math.round((d.tokens || 0) / max * 78)) + "px";
+    bar.title = d.date + ": " + (d.tokens || 0).toLocaleString() + " tokens · " + (d.messages || 0) + " messages";
     const day = document.createElement("div"); day.className = "usage-col-day";
     day.textContent = i === history.length - 1 ? "Today" : days[new Date(d.date + "T00:00:00Z").getUTCDay()];
     col.append(count, bar, day);
@@ -1611,17 +1632,33 @@ function usageChart(history){
   });
   return chart;
 }
-function usageCard(title, today, limit, sub, history){
+function usageCard(title, data, sub){
   const card = document.createElement("div"); card.className = "usage-card";
   const h = document.createElement("h3"); h.textContent = title;
+  const w = data.window || {used: data.today || 0, limit: data.limit || 0, remaining: data.remaining || 0};
   const big = document.createElement("div"); big.className = "usage-big";
-  big.textContent = today;
+  big.textContent = fmtTok(w.used);
   const small = document.createElement("small");
-  small.textContent = " / " + limit + " messages today";
+  small.textContent = " / " + fmtTok(w.limit) + " tokens · current 5-hour window";
   big.appendChild(small);
-  const s = document.createElement("div"); s.className = "usage-sub"; s.textContent = sub;
-  card.append(h, big, s, usageBar(today, limit));
-  if (history && history.length) card.appendChild(usageChart(history));
+  const s = document.createElement("div"); s.className = "usage-sub";
+  s.textContent = fmtTok(w.remaining) + " tokens left in this window" +
+    (w.used > 0 && w.resetAt ? " · quota " + resetText(w.resetAt) : "") + ". " + sub;
+  card.append(h, big, s, usageBar(w.used, w.limit));
+  if (data.weekly){
+    const wk = document.createElement("div"); wk.className = "usage-sub";
+    wk.style.marginTop = "14px";
+    wk.textContent = "This week: " + fmtTok(data.weekly.used) + " / " + fmtTok(data.weekly.limit) +
+      " tokens · " + fmtTok(data.weekly.remaining) + " left" +
+      (data.weekly.used >= data.weekly.limit && data.weekly.resetAt ? " · quota " + resetText(data.weekly.resetAt) : "");
+    card.append(wk, usageBar(data.weekly.used, data.weekly.limit));
+  }
+  if (data.last7Days && data.last7Days.length){
+    const ch = document.createElement("div"); ch.className = "usage-sub";
+    ch.style.marginTop = "14px";
+    ch.textContent = "Last 7 days (tokens per day)";
+    card.append(ch, usageChart(data.last7Days));
+  }
   return card;
 }
 async function refreshUsage(){
@@ -1643,15 +1680,13 @@ async function refreshUsage(){
     body.innerHTML = "";
     const planLabel = data.plan === "pro" ? "Pro" : "Free";
     body.appendChild(usageCard(
-      "Your usage · " + planLabel + " plan", data.today, data.limit,
-      data.remaining + " messages left today · " + data.total7Days + " in the last 7 days. Limit resets at midnight UTC.",
-      data.last7Days));
+      "Your usage · " + planLabel + " plan", data,
+      (data.todayMessages || 0) + " messages today · " + fmtTok(data.total7Days) +
+      " tokens in the last 7 days. Hukix Code counts double."));
     (data.teams || []).forEach(t => {
       body.appendChild(usageCard(
-        t.name + " (team · " + (t.plan === "pro" ? "Pro" : "Free") + ")",
-        t.today, t.limit,
-        t.remaining + " team messages left today · " + t.total7Days + " in the last 7 days · you are " + t.role + ".",
-        t.last7Days));
+        t.name + " (team · " + (t.plan === "pro" ? "Pro" : "Free") + ")", t,
+        (t.todayMessages || 0) + " team messages today · you are " + t.role + "."));
     });
     if ((data.apiKeys || []).length){
       const card = document.createElement("div"); card.className = "usage-card";
@@ -1663,11 +1698,12 @@ async function refreshUsage(){
         const nm = document.createElement("div"); nm.className = "usage-name";
         nm.textContent = k.name + (k.teamName ? " · " + k.teamName : "");
         const det = document.createElement("div"); det.className = "usage-detail";
-        det.textContent = k.prefix + " · " + k.total7Days + " messages in the last 7 days" +
+        det.textContent = k.prefix + " · " + fmtTok(k.total7Days) + " tokens · " +
+          (k.total7Messages || 0) + " messages in the last 7 days" +
           (k.lastUsed ? " · last used " + new Date(k.lastUsed).toLocaleDateString() : " · never used");
         meta.append(nm, det);
         const num = document.createElement("div"); num.className = "usage-num";
-        num.textContent = k.today + " today";
+        num.textContent = fmtTok(k.todayTokens) + " today";
         row.append(meta, num);
         card.appendChild(row);
       });
@@ -1678,6 +1714,7 @@ async function refreshUsage(){
     setUsageStatus(e.message, true);
   }
 }
+
 
 renderTeams();
 refreshApiKeys();
