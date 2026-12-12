@@ -299,6 +299,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="chat" class="active">💬 Chat</button>
     <button data-view="download">⬇ Download</button>
     <button data-view="model">🧠 Capabilities</button>
+    <button data-view="skills">⚡ Skills</button>
     <button data-view="pricing">💳 Pricing</button>
     <button data-view="apikeys">🔑 API Keys</button>
     <button data-view="connectors">🔌 Connectors</button>
@@ -404,6 +405,16 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       <div class="warn"><b>Status:</b> Hukix 2.0 live chat is live. Hukix Terminal for Windows is also available to download.</div>
     </div>
     <footer>Hukix · hukix.tech</footer>
+  </section>
+
+  <!-- SKILLS -->
+  <section class="view" id="view-skills">
+    <div class="page">
+      <h1>Hukix Skills</h1>
+      <p class="lede">Click a skill to use it in chat. Hukix reads your intent first, then writes code with proof.</p>
+      <div id="skills-grid"></div>
+    </div>
+    <footer>Hukix · hukix.dev</footer>
   </section>
 
   <!-- PRICING -->
@@ -1723,6 +1734,52 @@ loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); refreshConnec
 
 renderHistory();
 renderMessages();
+
+const SKILLS = [
+ ["Intent First","Read intent before code"],
+ ["Proof Receipt","Tests and rules with every answer"],
+ ["Trust Score","Confidence score on code"],
+ ["Blast Radius","What a change can break"],
+ ["Bug Prophecy","Next bug, file and line"],
+ ["Code Diet","Remove dead code safely"],
+ ["Decision Log","Choices stored with reasons"],
+ ["Drift Alarm","Code leaving its intent"],
+ ["Run Before Ship","Execute code before delivery"],
+ ["Loophalt Guard","134 security rules inside"],
+ ["API Design","Endpoints, errors, versioning"],
+ ["Auth Flow","Login and session safety"],
+ ["SEO Basics","Title, meta, sitemap"],
+ ["Speed Audit","Slow pages and heavy images"],
+ ["Payment Flow","Checkout and failure paths"],
+ ["Backup Site","Backups with restore test"],
+ ["Uptime Watch","Site down alerts"],
+ ["Friendly Review","Good first, then improve"],
+ ["Error Teacher","Fix and teach why"],
+ ["Code Map","Repo in one picture"]
+];
+const grid = document.getElementById("skills-grid");
+if (grid){
+  SKILLS.forEach(([name, desc]) => {
+    const b = document.createElement("button");
+    b.className = "skill-card";
+    b.innerHTML = "<b></b><span></span>";
+    b.querySelector("b").textContent = name;
+    b.querySelector("span").textContent = desc;
+    b.addEventListener("click", () => {
+      showView("chat");
+      const box = document.querySelector("#composer textarea, #input, textarea");
+      if (box){ box.value = "Use the " + name + " skill: "; box.focus(); }
+    });
+    grid.appendChild(b);
+  });
+}
 </script>
+<style>
+#skills-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:16px}
+.skill-card{text-align:left;padding:14px;border:1px solid #e5e7eb;border-radius:12px;background:#fff;cursor:pointer}
+.skill-card b{display:block;margin-bottom:4px}
+.skill-card span{color:#6b7280;font-size:13px}
+.skill-card:hover{border-color:#16a34a}
+</style>
 </body>
 </html>
