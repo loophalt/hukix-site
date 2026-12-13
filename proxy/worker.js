@@ -434,11 +434,76 @@ async function githubCallback(request, env) {
   }
 }
 
+
+// Google login + Google connectors share one OAuth client when only one
+// pair of secrets is set (owner adds every redirect URI in Google Cloud).
+function googleLoginCreds(env) {
+  const id = env.GOOGLE_CLIENT_ID || env.GOOGLE_CONNECTOR_CLIENT_ID;
+  const secret = env.GOOGLE_CLIENT_SECRET || env.GOOGLE_CONNECTOR_CLIENT_SECRET;
+  return id && secret ? { clientId: id, clientSecret: secret } : null;
+}
+
+function emailConfigured(env) {
+  return !!(env.BREVO_API_KEY || env.RESEND_API_KEY);
+}
+
+// Send one email via Brevo (preferred, hukix.dev sender already set up)
+// or Resend. Returns true only when the provider accepted it.
+async function sendEmail(env, to, subject, text) {
+  const fromRaw = env.EMAIL_FROM || "Hukix <login@hukix.dev>";
+  const m = fromRaw.match(/^(.*?)<([^>]+)>$/);
+  const fromName = m ? m[1].trim() || "Hukix" : "Hukix";
+  const fromEmail = m ? m[2].trim() : fromRaw.trim();
+  try {
+    if (env.BREVO_API_KEY) {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "api-key": env.BREVO_API_KEY,
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: to }],
+          subject,
+          textContent: text,
+        }),
+      });
+      return res.ok;
+    }
+    if (env.RESEND_API_KEY) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        },
+        body: JSON.stringify({ from: fromRaw, to: [to], subject, text }),
+      });
+      return res.ok;
+    }
+  } catch { /* provider unreachable */ }
+  return false;
+}
+
+// Which sign-in methods are actually live (site disables the rest
+// honestly instead of showing a button that errors).
+function authStatus(request, env) {
+  return json(request, {
+    methods: {
+      github: !!(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && env.SESSION_SECRET),
+      google: !!googleLoginCreds(env) && !!env.SESSION_SECRET,
+      email: emailConfigured(env) && !!env.SESSION_SECRET && !!authKv(env),
+    },
+  });
+}
+
 // ---- Google login ---------------------------------------------------------------
 async function googleStart(request, env) {
-  if (!env.GOOGLE_CLIENT_ID || !env.SESSION_SECRET) return loginNotConfigured(request);
+  const creds = googleLoginCreds(env);
+  if (!creds || !env.SESSION_SECRET) return loginNotConfigured(request);
   const params = new URLSearchParams({
-    client_id: env.GOOGLE_CLIENT_ID,
+    client_id: creds.clientId,
     redirect_uri: callbackUrl(request, "/auth/google/callback"),
     response_type: "code",
     scope: "openid email profile",
@@ -451,7 +516,8 @@ async function googleStart(request, env) {
 async function googleCallback(request, env) {
   const url = new URL(request.url);
   const fail = () => redirect(`${siteUrl(env)}/?login=failed`);
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.SESSION_SECRET) return fail();
+  const creds = googleLoginCreds(env);
+  if (!creds || !env.SESSION_SECRET) return fail();
   const code = url.searchParams.get("code");
   if (!code || !(await checkState(env, url.searchParams.get("state")))) return fail();
   try {
@@ -459,8 +525,8 @@ async function googleCallback(request, env) {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
-        client_id: env.GOOGLE_CLIENT_ID,
-        client_secret: env.GOOGLE_CLIENT_SECRET,
+        client_id: creds.clientId,
+        client_secret: creds.clientSecret,
         code,
         grant_type: "authorization_code",
         redirect_uri: callbackUrl(request, "/auth/google/callback"),
@@ -526,23 +592,14 @@ async function emailRequest(request, env) {
   );
   await kv.put(throttleKey, String(sent + 1), { expirationTtl: 3600 });
 
-  if (env.RESEND_API_KEY) {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-      },
-      body: JSON.stringify({
-        from: env.EMAIL_FROM || "Hukix <login@hukix.tech>",
-        to: [email],
-        subject: `${code} is your Hukix sign-in code`,
-        text:
-          `Your Hukix sign-in code is ${code}. ` +
-          `It expires in 10 minutes. If you did not request it, ignore this email.`,
-      }),
-    });
-    if (!res.ok) {
+  if (emailConfigured(env)) {
+    const sentOk = await sendEmail(
+      env, email,
+      `${code} is your Hukix sign-in code`,
+      `Your Hukix sign-in code is ${code}. ` +
+        `It expires in 10 minutes. If you did not request it, ignore this email.`
+    );
+    if (!sentOk) {
       return json(
         request,
         { error: "email_failed", message: "Could not send the code. Please try again." },
@@ -1133,20 +1190,12 @@ async function handleTeams(request, env, path) {
     await kv.put(`teaminvites:${teamId}`, JSON.stringify(hashes));
     const inviteUrl = `${siteUrl(env)}/?invite=${token}`;
     let emailed = false;
-    if (env.RESEND_API_KEY) {
-      try {
-        const res = await fetch("https://api.resend.com/emails", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.RESEND_API_KEY}` },
-          body: JSON.stringify({
-            from: env.EMAIL_FROM || "Hukix <login@hukix.tech>",
-            to: [email],
-            subject: `You are invited to join ${team.name} on Hukix`,
-            text: `${user.name || user.email || "A teammate"} invited you to join the team "${team.name}" on Hukix as ${role}. Accept here (link valid 7 days): ${inviteUrl}`,
-          }),
-        });
-        emailed = res.ok;
-      } catch { /* invite link still returned to inviter */ }
+    if (emailConfigured(env)) {
+      emailed = await sendEmail(
+        env, email,
+        `You are invited to the "${team.name}" team on Hukix`,
+        `${user.name || user.email || "A teammate"} invited you to join the team "${team.name}" on Hukix as ${role}. Accept here (link valid 7 days): ${inviteUrl}`
+      );
     }
     return json(request, { ok: true, invite: { email, role, inviteUrl, emailed } }, 201);
   }
@@ -1465,6 +1514,7 @@ const CONNECTOR_REGISTRY = {
 
 function connectorCreds(env, def) {
   const prefixes = [def.envPrefix, def.envFallbackPrefix].filter(Boolean);
+  if (def.google) prefixes.push("GOOGLE"); // reuse the login OAuth client
   for (const p of prefixes) {
     if (env[`${p}_CLIENT_ID`] && env[`${p}_CLIENT_SECRET`]) {
       return { clientId: env[`${p}_CLIENT_ID`], clientSecret: env[`${p}_CLIENT_SECRET`] };
@@ -2939,6 +2989,7 @@ export default {
     if (path === "/auth/google/callback" && request.method === "GET") return googleCallback(request, env);
     if (path === "/auth/email/request" && request.method === "POST") return emailRequest(request, env);
     if (path === "/auth/email/verify" && request.method === "POST") return emailVerify(request, env);
+    if (path === "/auth/status" && request.method === "GET") return authStatus(request, env);
     if (path === "/auth/me" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user) return json(request, { user: null }, 401);
