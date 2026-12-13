@@ -23,3 +23,14 @@ Detailed skills:
 - [video-director](video-director.md) — original one-prompt video direction: story bible, shot list, keyframes, image-to-video, voice, captions, QC, proof receipt.
 - [reverse-engineering](reverse-engineering.md) — authorized-only reverse engineering: permission/scope check first, static and dynamic analysis, network/protocol and format decoding, evidence-based documentation; cracking, licence bypass, and data theft refused.
 - [voice-clone](voice-clone.md) — own-voice cloning only: consent check first, reference quality check, watermark and AI-generated disclosure, biometric-data deletion rules; impersonation refused. Feature plan: ../voice-clone-plan.md (licence-clean parts only, GPU backend pending owner decision).
+
+Directory batch 1 (2026-12-14, ideas from skillsdirectory.com top listings,
+licence-checked, rewritten in Hukix's own words):
+- [mermaid-diagrams](mermaid-diagrams.md) — diagrams true to the code, syntax validated. Source idea MIT.
+- [document-to-markdown](document-to-markdown.md) — structure-preserving conversion, OCR marked, drops reported. Source idea MIT.
+- [human-writing](human-writing.md) — concrete natural copy, no invented claims. Source idea MIT.
+- [arena-review](arena-review.md) — independent candidates, evidence scoring, grafted winner. Source idea MIT.
+- [interface-motion](interface-motion.md) — interruptible gesture motion, reduced-motion respected. Source idea MIT.
+- [pixel-art](pixel-art.md) — exact-size sprites, silhouette first, clean export. Source idea MIT.
+- [graphic-design](graphic-design.md) — one message, hierarchy, thumbnail proof. Source idea MIT.
+- [research-writing](research-writing.md) — outline-first research prose, claims checked to sources. Source repo unlicensed: idea only.
