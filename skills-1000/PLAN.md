@@ -22,3 +22,4 @@ Detailed skills:
 - [motion-graphics](motion-graphics.md) — original code-based motion graphics, product demos, and explainers with render proof checks.
 - [video-director](video-director.md) — original one-prompt video direction: story bible, shot list, keyframes, image-to-video, voice, captions, QC, proof receipt.
 - [reverse-engineering](reverse-engineering.md) — authorized-only reverse engineering: permission/scope check first, static and dynamic analysis, network/protocol and format decoding, evidence-based documentation; cracking, licence bypass, and data theft refused.
+- [voice-clone](voice-clone.md) — own-voice cloning only: consent check first, reference quality check, watermark and AI-generated disclosure, biometric-data deletion rules; impersonation refused. Feature plan: ../voice-clone-plan.md (licence-clean parts only, GPU backend pending owner decision).
