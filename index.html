@@ -217,28 +217,6 @@ nav button.active{background:var(--hover);color:var(--text);font-weight:600}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
 .stat .num{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.02em}
 .stat .lbl{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45}
-.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:22px 0}
-.tier{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
-.tier.pro{border-color:var(--text)}
-.tier h3{font-size:18px;font-weight:600}
-.tier .price{font-size:32px;font-weight:600;margin:10px 0 2px}
-.tier .per{color:var(--muted);font-size:13px}
-.tier ul{margin:14px 0 0 18px;line-height:1.75;color:#2f2f2f;font-size:14.5px}
-.badge{display:inline-block;background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-size:11.5px;font-weight:600;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:2px}
-.billing-toggle{display:inline-flex;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:4px;margin:18px 0 4px}
-.billing-toggle button{background:none;border:none;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:600;color:var(--muted)}
-.billing-toggle button.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.billing-toggle .save{color:var(--accent);font-weight:700}
-.tier .tagline{color:var(--muted);font-size:14.5px;margin-top:4px}
-.tier ul.features{list-style:none;margin:18px 0 0}
-.tier ul.features li{position:relative;padding-left:26px;margin:9px 0;line-height:1.55}
-.tier ul.features li::before{content:"✓";position:absolute;left:0;top:0;color:var(--accent);font-weight:700}
-.tier .everything{font-weight:600;color:var(--text);margin-top:18px;font-size:14.5px}
-.plan-btn{display:block;width:100%;text-align:center;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:600;margin-top:22px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.plan-btn:hover{background:var(--sidebar)}
-.plan-btn.primary{background:var(--text);color:#fff;border-color:var(--text)}
-.plan-btn:disabled{background:var(--surface2);color:var(--muted);border-color:var(--border);cursor:not-allowed}
-.plan-note{font-size:13px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.55}
 footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:var(--muted);font-size:13px}
 /* ---------- Account / login ---------- */
 #account{border-top:1px solid var(--border);padding-top:12px}
@@ -300,7 +278,6 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="download">⬇ Download</button>
     <button data-view="model">🧠 Capabilities</button>
     <button data-view="skills">⚡ Skills</button>
-    <button data-view="pricing">💳 Pricing</button>
     <button data-view="apikeys">🔑 API Keys</button>
     <button data-view="connectors">🔌 Connectors</button>
     <button data-view="usage">📊 Usage</button>
@@ -417,53 +394,6 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <footer>Hukix · hukix.dev</footer>
   </section>
 
-  <!-- PRICING -->
-  <section class="view" id="view-pricing">
-    <div class="page">
-      <h1>Pricing</h1>
-      <p class="lede">Start free. Upgrade to Pro when you need Hukix Code, API keys, and higher limits.</p>
-      <div class="billing-toggle" role="group" aria-label="Billing period">
-        <button type="button" data-billing="monthly" class="active">Monthly</button>
-        <button type="button" data-billing="yearly">Yearly · <span class="save">Save 17%</span></button>
-      </div>
-      <div class="tiers">
-        <div class="tier">
-          <h3>Free</h3>
-          <div class="tagline">Meet Hukix</div>
-          <div class="price">$0</div><div class="per">forever</div>
-          <ul class="features">
-            <li>Chat on web and desktop</li>
-            <li>Ask coding questions and visualize data</li>
-            <li>Connect Slack and Google Workspace</li>
-            <li>Extended thinking for complex work</li>
-            <li>Built-in web search</li>
-            <li>Hukix Design, Slides, and Docs</li>
-          </ul>
-          <button type="button" class="plan-btn" id="plan-free-btn">Start free</button>
-          <div class="plan-note">Hukix Code and API keys are available on the Pro plan only.</div>
-        </div>
-        <div class="tier pro">
-          <h3>Pro<span class="badge">Coming soon</span></h3>
-          <div class="tagline">Research, code, and organize</div>
-          <div class="price" id="pro-price">$20</div>
-          <div class="per" id="pro-per">USD per month, billed monthly</div>
-          <div class="everything">Everything in Free, and:</div>
-          <ul class="features">
-            <li><b>Hukix Code</b> directly in your codebase</li>
-            <li><b>API keys</b> for your own apps — up to 10 keys</li>
-            <li>Team workspaces</li>
-            <li>Higher usage limits</li>
-            <li>Access to more Hukix models</li>
-            <li>Priority access</li>
-          </ul>
-          <button type="button" class="plan-btn primary" disabled>Upgrade to Pro — coming soon</button>
-          <div class="plan-note" id="pro-note">No commitment · Cancel anytime. Payments are not open yet — nothing to pay today.</div>
-        </div>
-      </div>
-      <p>Want Pro when it launches? Watch this space — hukix.tech.</p>
-    </div>
-    <footer>Hukix · hukix.tech</footer>
-  </section>
 
   <!-- API KEYS -->
   <section class="view" id="view-apikeys">
@@ -628,21 +558,6 @@ function showView(name){
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
-/* ---------- Pricing billing toggle ---------- */
-function setBilling(period){
-  document.querySelectorAll(".billing-toggle button").forEach(b =>
-    b.classList.toggle("active", b.dataset.billing === period));
-  if (period === "yearly"){
-    $("#pro-price").textContent = "$16.60";
-    $("#pro-per").textContent = "USD per month, billed yearly ($199.20/year)";
-  } else {
-    $("#pro-price").textContent = "$20";
-    $("#pro-per").textContent = "USD per month, billed monthly";
-  }
-}
-document.querySelectorAll(".billing-toggle button").forEach(b =>
-  b.addEventListener("click", () => setBilling(b.dataset.billing)));
-$("#plan-free-btn").addEventListener("click", () => showView("chat"));
 function closeSidebar(){ $("#sidebar").classList.remove("open"); $("#scrim").classList.remove("show"); }
 $("#menu-btn").addEventListener("click", () => { $("#sidebar").classList.add("open"); $("#scrim").classList.add("show"); });
 $("#scrim").addEventListener("click", closeSidebar);
@@ -817,7 +732,7 @@ function updateCodeLock(){
 document.querySelectorAll("#mode-group button").forEach(b => b.addEventListener("click", () => {
   if (b.dataset.mode === "code" && !codeUnlocked()){
     $("#composer-hint").textContent =
-      "Hukix Code is available on the Pro plan — upgrade to Pro to unlock it. General chat stays free.";
+      "Hukix Code is available on the Pro plan. General chat stays free.";
     return;
   }
   mode = b.dataset.mode;
@@ -1562,7 +1477,7 @@ function updateKeyCreateState(){
   btn.disabled = !pro;
   nameInput.disabled = !pro;
   setKeysStatus(pro ? "" :
-    "API keys are available on the Pro plan. Upgrade to Pro to create an API key.");
+    "API keys are available on the Pro plan.");
 }
 $("#key-scope-select").addEventListener("change", updateKeyCreateState);
 function fmtKeyDate(iso){
@@ -1627,7 +1542,7 @@ async function refreshApiKeys(keepStatus){
 }
 $("#key-create-submit").addEventListener("click", async () => {
   if (!keyScopeIsPro()){
-    setKeysStatus("API keys are available on the Pro plan. Upgrade to Pro to create an API key.", true);
+    setKeysStatus("API keys are available on the Pro plan.", true);
     return;
   }
   const name = $("#key-name-input").value.trim() || "API key";
@@ -1939,7 +1854,7 @@ if (grid){
 <style>
 /* Hukix features: dark option (default white), actions, sources, preview */
 html[data-theme="dark"]{--bg:#171717;--surface:#212121;--sidebar:#171717;--surface2:#2f2f2f;--hover:#2a2a2a;--border:#333;--text:#ececec;--muted:#b4b4b4;--code-bg:#2f2f2f;--accent-soft:#2f2f2f}
-html[data-theme="dark"] .page p,html[data-theme="dark"] .tier ul{color:#d6d6d6}
+html[data-theme="dark"] .page p{color:#d6d6d6}
 html[data-theme="dark"] .skill-card{background:#212121;border-color:#333}
 html[data-theme="dark"] .skill-card span{color:#b4b4b4}
 .tok-kw{color:#7dd3fc}.tok-str{color:#86efac}.tok-com{color:#9ca3af;font-style:italic}.tok-num{color:#fbbf24}
