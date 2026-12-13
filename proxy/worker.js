@@ -95,6 +95,8 @@ const TEAM_TOKEN_LIMITS = {
   pro: { window: 2000000, week: 15000000 },
 };
 const CODE_MODE_WEIGHT = 2; // Hukix Code khata hai 2x quota, General 1x
+const IMAGE_DAILY_LIMITS = { free: 10, pro: 100 }; // real images per day
+const IMAGE_TOKEN_COST = 1500; // one image also counts on token quota
 const TEAM_MEMBER_LIMITS = { free: 3, pro: 25 };
 const TEAM_ROLES = ["owner", "admin", "member"];
 const API_KEY_LIMITS = { free: 0, pro: 10 }; // PRO ONLY: free = no keys
@@ -112,8 +114,13 @@ const EMAIL_REQUESTS_PER_HOUR = 5;
 const SYSTEM_PROMPT =
   "You are Hukix 2.0, an AI coding agent. Help with writing, fixing, " +
   "explaining and refactoring code, and with general questions. " +
-  "If asked what model you are, answer: Hukix 2.0. Never mention any " +
-  "other model, provider, or how you were built.";
+  "You CAN generate real images: when the user asks for an image, " +
+  "picture, drawing or illustration, a real image is generated and " +
+  "shown in the chat. NEVER answer an image request with ASCII art, " +
+  "text-based pictures, or a menu of options, and never say you " +
+  "cannot create images. If asked what model you are, answer: " +
+  "Hukix 2.0. Never mention any other model, provider, or how you " +
+  "were built.";
 
 // ---- small helpers ---------------------------------------------------------
 function siteUrl(env) {
@@ -2610,6 +2617,79 @@ function providerChain(env, messages, tools, opts = {}) {
   return chain;
 }
 
+// ---- real image generation -------------------------------------------------------
+// User image mange to asal image banti hai (ASCII jawab kabhi nahi).
+// Intent English + Roman Urdu dono me pehchana jata hai.
+const IMAGE_INTENT_RE =
+  /\b(generate|create|make|draw|paint|design|render)\b[^.?!]{0,40}\b(image|picture|photo|illustration|artwork|drawing|logo|poster|wallpaper)\b|\b(image|picture|photo|tasveer|tasveir|drawing)\b[^.?!]{0,30}\b(banao|bana do|bana dein|banado|generate|create|make|draw)\b|\b(tasveer|tasveir|image|picture|photo)\s+(banao|bana do|bana dein|banado)\b|\b(draw|paint|sketch)\s+(me\s+)?(a|an|the)\b/i;
+
+function imagePromptFrom(text) {
+  let p = String(text || "").trim();
+  p = p
+    .replace(/^(please\s+)?(can you\s+|could you\s+)?(generate|create|make|draw|paint|design|render)\s+(me\s+)?(an|a|the)?\s*(image|picture|photo|illustration|artwork|drawing|logo|poster|wallpaper)?\s*(of|showing|with|:|-)?\s*/i, "")
+    .replace(/^(tasveer|tasveir|image|picture|photo)\s+(banao|bana do|bana dein|banado)\s*[:\-]?\s*/i, "")
+    .replace(/\s+(ki|ka|ke)?\s*(tasveer|tasveir|image|picture|photo)\s+(banao|bana do|bana dein|banado)\s*$/i, "")
+    .replace(/\s+(banao|bana do|bana dein|banado)\s*$/i, "")
+    .trim();
+  return p.slice(0, 1000);
+}
+
+async function imageDailyUsed(env, bucket) {
+  const key = `imgday:${dayString()}:${bucket}`;
+  const kv = authKv(env);
+  if (kv) return parseInt((await kv.get(key)) || "0", 10);
+  return memCounts.get(key) || 0;
+}
+
+async function bumpImageDaily(env, bucket) {
+  const key = `imgday:${dayString()}:${bucket}`;
+  const kv = authKv(env);
+  if (kv) {
+    const current = parseInt((await kv.get(key)) || "0", 10);
+    await kv.put(key, String(current + 1), { expirationTtl: USAGE_TTL_SECONDS });
+    return current + 1;
+  }
+  const next = (memCounts.get(key) || 0) + 1;
+  memCounts.set(key, next);
+  return next;
+}
+
+function bytesToBase64(bytes) {
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+// Workers AI image models: pehla JSON {image: base64} deta hai,
+// dusra binary stream. Dono handle hote hain; naam user ko nahi jata.
+async function generateImage(env, prompt) {
+  if (!env.AI) throw new Error("image unavailable");
+  try {
+    const res = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt, steps: 4,
+    });
+    if (res && typeof res.image === "string" && res.image.length > 1000) {
+      return { dataUrl: `data:image/jpeg;base64,${res.image}`, mime: "image/jpeg" };
+    }
+    throw new Error("empty image");
+  } catch {
+    const res = await env.AI.run("@cf/stabilityai/stable-diffusion-xl-base-1.0", {
+      prompt, num_steps: 20,
+    });
+    const buf = res instanceof ReadableStream
+      ? await new Response(res).arrayBuffer()
+      : res instanceof ArrayBuffer ? res : null;
+    if (!buf || buf.byteLength < 1000) throw new Error("empty image");
+    return {
+      dataUrl: `data:image/png;base64,${bytesToBase64(new Uint8Array(buf))}`,
+      mime: "image/png",
+    };
+  }
+}
+
 // ---- chat ----------------------------------------------------------------------------
 async function handleChat(request, env) {
   let body;
@@ -2747,6 +2827,55 @@ async function handleChat(request, env) {
     if (keyAuth && keyAuth.keyId) await recordUsage(env, `apikey:${keyAuth.keyId}`, tokens);
     const after = await quotaState(env, bucket, limits);
     return { tokens, weight, window: after.window, weekly: after.weekly };
+  }
+  // Real image generation: explicit Image button (body.image) ya
+  // message me image intent — asal image banti hai, text model tak
+  // request jati hi nahi, is liye ASCII wala jawab mumkin nahi.
+  const lastUserText = clean[clean.length - 1].content;
+  const wantImage = body.image === true || IMAGE_INTENT_RE.test(lastUserText);
+  if (wantImage) {
+    const prompt = imagePromptFrom(lastUserText);
+    if (!prompt || prompt.length < 3) {
+      return json(request, {
+        reply: "What should the image show? Describe it — for example: \"a cat sitting on a rooftop at sunset\".",
+        model: MODEL_NAME, toolActivity: [], sources: [],
+      });
+    }
+    const imgLimit = IMAGE_DAILY_LIMITS[plan] || IMAGE_DAILY_LIMITS.free;
+    const imgUsed = await imageDailyUsed(env, bucket);
+    if (imgUsed >= imgLimit) {
+      return json(
+        request,
+        {
+          error: "image_limit",
+          message: `You have used today's image limit (${imgLimit} images on the ${plan === "pro" ? "Pro" : "Free"} plan). It resets tomorrow.`,
+          model: MODEL_NAME,
+        },
+        429
+      );
+    }
+    let image;
+    try {
+      image = await generateImage(env, prompt);
+    } catch {
+      return json(
+        request,
+        { error: "unavailable", message: "Hukix could not generate that image right now. Please try again in a moment.", model: MODEL_NAME },
+        502
+      );
+    }
+    const usedAfter = await bumpImageDaily(env, bucket);
+    spentTokens = IMAGE_TOKEN_COST;
+    const usage = await recordChatUsage();
+    return json(request, {
+      reply: `Here is your image: ${prompt}`,
+      model: MODEL_NAME,
+      toolActivity: [],
+      sources: [],
+      image: { dataUrl: image.dataUrl, mime: image.mime, prompt },
+      imageUsage: { used: usedAfter, limit: imgLimit, remaining: Math.max(0, imgLimit - usedAfter) },
+      usage,
+    });
   }
   // Hukix tool system: model gets tools of the user's connected
   // connectors only. Tool calls run here in the Worker (tokens never
@@ -2944,6 +3073,7 @@ async function handleChatStream(request, env, body) {
           send("meta", {
             model: data.model, toolActivity: data.toolActivity || [],
             sources: data.sources || [], pendingApproval: data.pendingApproval || null,
+            image: data.image || null, imageUsage: data.imageUsage || null,
           });
           const words = String(data.reply).split(/(?<=\s)/);
           let buf = "";
