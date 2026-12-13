@@ -2300,9 +2300,51 @@ async function readLink(rawUrl) {
   return { ok: false, url: rawUrl, error: "too many redirects" };
 }
 
+// Returns [{url, bare}] (max 2). Full http(s) URLs are explicit
+// (bare:false). Bare domains the user typed without a scheme —
+// "frinjo.me", "www.example.com", "hukix.dev/tools" — are also
+// recognised and read over https (bare:true); if fetching one fails
+// the caller falls back to normal chat, so a false positive in
+// ordinary text costs nothing. Only real TLDs match, so file names
+// (index.html, worker.js) and version numbers (2.0) never do, and
+// email addresses are stripped before the bare-domain scan.
+const BARE_DOMAIN_TLDS =
+  "com|net|org|io|co|me|dev|tech|ai|app|site|online|info|biz|edu|gov|" +
+  "xyz|store|shop|cloud|digital|agency|company|pro|gg|tv|fm|news|blog|" +
+  "pk|uk|us|in|ca|au|de|fr|nl|es|it|jp|kr|br|mx|za|ae|sa|qa|kw|bd|lk|np";
 function extractUrls(text) {
-  const found = String(text || "").match(/https?:\/\/[^\s<>"')\]]+/gi) || [];
-  return [...new Set(found.map((u) => u.replace(/[.,;:!?]+$/, "")))].slice(0, 2);
+  const src = String(text || "");
+  const out = [];
+  const seen = new Set();
+  const push = (url, bare) => {
+    const clean = url.replace(/[.,;:!?]+$/, "");
+    if (clean && !seen.has(clean) && out.length < 2) {
+      seen.add(clean);
+      out.push({ url: clean, bare });
+    }
+  };
+  for (const u of src.match(/https?:\/\/[^\s<>"')\]]+/gi) || []) push(u, false);
+  if (out.length < 2) {
+    const rest = src
+      .replace(/https?:\/\/[^\s<>"')\]]+/gi, " ")
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, " ");
+    const bareRe = new RegExp(
+      "(?<![\\w@.-])((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:" +
+        BARE_DOMAIN_TLDS +
+        "))(?![a-z0-9-])((?:/[^\\s<>\"')\\]]*)?(?:\\?[^\\s<>\"')\\]]*)?(?:#[^\\s<>\"')\\]]*)?)",
+      "gi"
+    );
+    let m;
+    while ((m = bareRe.exec(rest)) && out.length < 2) {
+      const host = m[1].toLowerCase();
+      const labels = host.split(".");
+      // First label at least 2 chars (www ok) and not all-numeric,
+      // so initials/version fragments never become domains.
+      if (labels[0].length < 2 || /^\d+$/.test(labels[0])) continue;
+      push("https://" + host + (m[2] || ""), true);
+    }
+  }
+  return out;
 }
 
 // Web search: configured search API secret if present, else a public
@@ -2892,7 +2934,7 @@ async function handleChat(request, env) {
   const sources = [];
   const contextBlocks = [];
   const lastText = clean[clean.length - 1].content;
-  for (const url of extractUrls(lastText)) {
+  for (const { url, bare } of extractUrls(lastText)) {
     const page = await readLink(url);
     if (page.ok) {
       sources.push({ title: page.title || page.url, url: page.url, kind: "link" });
@@ -2900,9 +2942,11 @@ async function handleChat(request, env) {
         `Content of the link the user shared (${page.url})` +
         (page.title ? ` — "${page.title}"` : "") + `:\n${page.text}`
       );
-    } else {
+    } else if (!bare) {
       contextBlocks.push(`The user shared a link (${url}) but it could not be read: ${page.error}. Say so honestly instead of guessing its contents.`);
     }
+    // A bare domain that cannot be fetched may just be ordinary
+    // text — stay silent and let normal chat answer.
   }
   // Web search: explicit toggle from the site, or a freshness hint.
   const wantSearch = body.webSearch === true ||
@@ -3138,7 +3182,8 @@ export default {
     }
     if (path === "/api/read-link" && request.method === "POST") {
       const body = await readJsonBody(request);
-      const page = await readLink(String((body && body.url) || ""));
+      const rawLink = String((body && body.url) || "");
+      const page = await readLink((extractUrls(rawLink)[0] || {}).url || rawLink);
       return json(request, page, page.ok ? 200 : 422);
     }
     if (path === "/api/search" && request.method === "POST") {
