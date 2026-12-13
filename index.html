@@ -757,8 +757,8 @@ input.addEventListener("keydown", e => {
 });
 $("#send").addEventListener("click", () => { if (!sending) send(); });
 
-const OFFLINE_MSG = "<b>Hukix 2.0 live chat is coming soon.</b> Chat opens right here as soon as it's ready. " +
-  "Meanwhile, <a href=\"https://github.com/loophalt/hukix-cli/releases/download/v0.2.0/hukix.exe\">download Hukix Terminal for Windows</a>.";
+const ERROR_MSG = "<b>Connection problem.</b> Hukix could not reach the chat service just now. " +
+  "Please check your internet connection and try again in a moment.";
 
 /* Tool activity lines: which connected account Hukix used, and status. */
 function toolActivityHtml(activity){
@@ -915,12 +915,12 @@ async function send(overrideText, opts){
                   (data.scope === "weekly" ? "you have used your weekly Hukix quota." : "you have used your Hukix quota for this 5-hour window.") +
                   (when ? " Your quota starts coming back <b>" + esc(when) + "</b>." : "") +
                   ' <a href="#" onclick="showView(\'usage\');return false;">See your usage</a>';
-              } else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
+              } else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Something went wrong. Please try again.");
             }
           }
         }
         if (acc) replyText = acc;
-        else if (!noticeHtml) noticeHtml = OFFLINE_MSG;
+        else if (!noticeHtml) noticeHtml = ERROR_MSG;
       } else {
         const data = await res.json().catch(() => ({}));
         if (res.ok && data.reply){
@@ -930,18 +930,36 @@ async function send(overrideText, opts){
           pendingApproval = data.pendingApproval || null;
           genImage = data.image || null;
         }
-        else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
+        else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Something went wrong. Please try again.");
       }
     } catch (e) {
       if (e && e.name === "AbortError"){
         replyText = bubble.textContent.trim() && !bubble.querySelector(".typing")
           ? null : null;
         noticeHtml = "<b>Stopped.</b> You stopped this reply.";
-      } else noticeHtml = OFFLINE_MSG;
+      } else {
+        // Streaming request failed (blocked or transient): retry once plain.
+        try {
+          const p = chatPayload(); p.stream = false;
+          const res2 = await fetch(PROXY_URL + "/api/chat", {
+            method: "POST", credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(p)
+          });
+          const data2 = await res2.json().catch(() => ({}));
+          if (res2.ok && data2.reply){
+            replyText = data2.reply;
+            toolActivity = data2.toolActivity || [];
+            sources = data2.sources || [];
+            pendingApproval = data2.pendingApproval || null;
+            genImage = data2.image || null;
+          } else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data2.message || "Something went wrong. Please try again.");
+        } catch (e2) { noticeHtml = ERROR_MSG; }
+      }
     }
   } else {
     await new Promise(r => setTimeout(r, 600));
-    noticeHtml = OFFLINE_MSG;
+    noticeHtml = ERROR_MSG;
   }
   if (replyText){
     bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(replyText) +
