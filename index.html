@@ -1042,11 +1042,40 @@ function setLoginStatus(msg, isError){
   el.textContent = msg || "";
   el.className = "login-status" + (isError ? " error" : "");
 }
+let authMethods = null;
+async function refreshAuthMethods(){
+  if (!PROXY_URL) return;
+  try {
+    const res = await fetch(PROXY_URL + "/auth/status", { credentials: "include" });
+    const data = await res.json().catch(() => ({}));
+    authMethods = data.methods || null;
+  } catch { authMethods = null; }
+  if (!authMethods) return;
+  const mark = (id, live, label) => {
+    const el = $(id); if (!el) return;
+    el.disabled = !live;
+    el.style.opacity = live ? "" : ".45";
+    el.title = live ? "" : label + " sign-in is coming soon";
+    if (!live && !el.dataset.soon){
+      el.dataset.soon = "1";
+      const tag = document.createElement("span");
+      tag.textContent = " (coming soon)";
+      tag.style.fontSize = "12.5px"; tag.style.color = "var(--muted)";
+      el.appendChild(tag);
+    }
+  };
+  mark("#login-github", authMethods.github, "GitHub");
+  mark("#login-google", authMethods.google, "Google");
+  mark("#login-email-send", authMethods.email, "Email");
+  const emailInput = $("#login-email");
+  if (emailInput) emailInput.disabled = !authMethods.email;
+}
 function openLogin(){
   $("#login-modal").classList.add("show");
   $("#login-choices").style.display = "";
   $("#login-code-step").style.display = "none";
   setLoginStatus(PROXY_URL ? "" : "Login is coming soon — Hukix Terminal is available to download today.");
+  refreshAuthMethods();
 }
 function closeLogin(){ $("#login-modal").classList.remove("show"); }
 $("#sidebar-signin") && $("#sidebar-signin").addEventListener("click", openLogin);
