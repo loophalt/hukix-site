@@ -651,7 +651,9 @@ $("#scrim").addEventListener("click", closeSidebar);
 function renderHistory(){
   const h = $("#history"); h.innerHTML = "";
   if (!chats.length){ h.innerHTML = '<div class="hist-empty">No chats yet</div>'; return; }
-  chats.forEach(c => {
+  const q = (window._histQuery || "").toLowerCase();
+  chats.filter(c => !q || c.title.toLowerCase().includes(q) ||
+      c.messages.some(m => (m.content || "").toLowerCase().includes(q))).forEach(c => {
     const row = document.createElement("div");
     row.className = "hist-item" + (c.id === currentId ? " active" : "");
     const t = document.createElement("span"); t.className = "hist-title"; t.textContent = c.title;
@@ -664,6 +666,10 @@ function renderHistory(){
     });
     row.append(t, del);
     row.addEventListener("click", () => { currentId = c.id; renderHistory(); renderMessages(); showView("chat"); });
+    row.addEventListener("dblclick", () => {
+      const name = window.prompt("Rename chat", c.title);
+      if (name && name.trim()){ c.title = name.trim().slice(0, 80); saveChats(); renderHistory(); }
+    });
     h.appendChild(row);
   });
 }
@@ -671,34 +677,84 @@ $("#new-chat").addEventListener("click", () => { currentId = null; renderHistory
 
 /* ---------- Markdown-lite ---------- */
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function highlightCode(code){
+  let h = esc(code);
+  h = h.replace(/(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/)/g, "\u0001$1\u0002");
+  h = h.replace(/(&quot;[^&]*?&quot;|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g, "\u0003$1\u0004");
+  h = h.replace(/\b(const|let|var|function|return|if|else|for|while|class|import|from|export|new|await|async|def|print|public|private|static|void|int|string|bool|true|false|null|None|True|False|try|catch|throw|switch|case|break|continue|typeof|instanceof)\b/g, "\u0005$1\u0006");
+  h = h.replace(/\b(\d+(?:\.\d+)?)\b/g, "\u0007$1\u0008");
+  return h.replace(/\u0001/g,'<span class="tok-com">').replace(/\u0002/g,"</span>")
+          .replace(/\u0003/g,'<span class="tok-str">').replace(/\u0004/g,"</span>")
+          .replace(/\u0005/g,'<span class="tok-kw">').replace(/\u0006/g,"</span>")
+          .replace(/\u0007/g,'<span class="tok-num">').replace(/\u0008/g,"</span>");
+}
 function inline(s){
   return s.replace(/`([^`]+)`/g, "<code>$1</code>")
-          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+          .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+          .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+          .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+          .replace(/\$\$([^$]+)\$\$/g, '<span class="math">$$$1$$</span>')
+          .replace(/\$([^$\n]+)\$/g, '<span class="math">$$$1$$</span>');
 }
 function renderMarkdown(text){
-  const parts = text.split(/```(\w*)\n?/);
+  const parts = String(text).split(/```(\w*)\n?/);
   let html = "";
   for (let i = 0; i < parts.length; i++){
-    if (i % 2 === 1){ // language tag; next part is code
+    if (i % 2 === 1){
+      const lang = (parts[i] || "").toLowerCase();
       const code = parts[++i] || "";
-      html += '<div class="codeblock"><button class="copy">Copy</button><pre>' + esc(code.replace(/\n$/,"")) + "</pre></div>";
+      const clean = code.replace(/\n$/,"");
+      const canPreview = ["html","htm",""].includes(lang) && /<\w+/.test(clean);
+      html += '<div class="codeblock" data-lang="' + esc(lang) + '"><div class="code-tools">' +
+        (lang ? '<span class="code-lang">' + esc(lang) + "</span>" : "") +
+        (canPreview ? '<button class="preview-btn">▶ Preview</button>' : "") +
+        '<button class="copy">Copy</button></div><pre>' + highlightCode(clean) + "</pre></div>";
     } else {
       const lines = esc(parts[i]).split("\n");
-      let inList = false;
+      let inList = false, inOl = false, table = [];
+      const flushTable = () => {
+        if (!table.length) return;
+        const rows = table.filter(r => !/^\s*\|?[\s:|-]+\|?\s*$/.test(r));
+        if (rows.length){
+          html += '<div class="table-wrap"><table>';
+          rows.forEach((r, ri) => {
+            const cells = r.replace(/^\s*\|/,"").replace(/\|\s*$/,"").split("|");
+            html += "<tr>" + cells.map(c => (ri===0?"<th>":"<td>") + inline(c.trim()) + (ri===0?"</th>":"</td>")).join("") + "</tr>";
+          });
+          html += "</table></div>";
+        }
+        table = [];
+      };
       for (const line of lines){
-        const h = line.match(/^#{1,3}\s+(.*)/);
+        if (/^\s*\|.*\|\s*$/.test(line)){ table.push(line); continue; }
+        flushTable();
+        const h = line.match(/^(#{1,6})\s+(.*)/);
         const li = line.match(/^\s*[-*]\s+(.*)/);
+        const ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+        const bq = line.match(/^\s*&gt;\s?(.*)/);
         if (li){ if (!inList){ html += "<ul>"; inList = true; } html += "<li>" + inline(li[1]) + "</li>"; continue; }
+        if (ol){ if (!inOl){ html += "<ol>"; inOl = true; } html += "<li>" + inline(ol[1]) + "</li>"; continue; }
         if (inList){ html += "</ul>"; inList = false; }
-        if (h) html += "<h3>" + inline(h[1]) + "</h3>";
+        if (inOl){ html += "</ol>"; inOl = false; }
+        if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) html += "<hr>";
+        else if (h) html += "<h" + Math.min(h[1].length + 2, 6) + ">" + inline(h[2]) + "</h" + Math.min(h[1].length + 2, 6) + ">";
+        else if (bq) html += "<blockquote>" + inline(bq[1]) + "</blockquote>";
         else if (line.trim()) html += "<p>" + inline(line) + "</p>";
       }
+      flushTable();
       if (inList) html += "</ul>";
+      if (inOl) html += "</ol>";
     }
   }
   return html;
 }
 function wireCopyButtons(root){
+  root.querySelectorAll(".codeblock .preview-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const code = btn.closest(".codeblock").querySelector("pre").textContent;
+      if (window.hukixPreview) window.hukixPreview(code);
+    });
+  });
   root.querySelectorAll(".codeblock .copy").forEach(btn => {
     btn.addEventListener("click", () => {
       const code = btn.parentElement.querySelector("pre").textContent;
@@ -709,7 +765,7 @@ function wireCopyButtons(root){
 }
 
 /* ---------- Messages ---------- */
-function addMessageEl(role, content, isNotice){
+function addMessageEl(role, content, isNotice, msgIndex){
   const wrap = document.createElement("div");
   wrap.className = "msg " + role;
   const who = document.createElement("div"); who.className = "who";
@@ -719,6 +775,7 @@ function addMessageEl(role, content, isNotice){
   else if (role === "user") bubble.textContent = content;
   else { bubble.innerHTML = renderMarkdown(content); wireCopyButtons(bubble); }
   wrap.append(who, bubble);
+  if (window.hukixMsgActions && !isNotice) window.hukixMsgActions(wrap, role, content, msgIndex);
   $("#messages").appendChild(wrap);
   $("#welcome").style.display = "none";
   $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
@@ -728,7 +785,7 @@ function renderMessages(){
   $("#messages").innerHTML = "";
   const c = currentChat();
   $("#welcome").style.display = (c && c.messages.length) ? "none" : "";
-  if (c) c.messages.forEach(m => addMessageEl(m.role, m.content, m.notice));
+  if (c) c.messages.forEach((m, i) => addMessageEl(m.role, m.content, m.notice, i));
 }
 
 /* ---------- Suggestions ---------- */
@@ -775,7 +832,7 @@ input.addEventListener("input", autoGrow);
 input.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); send(); }
 });
-$("#send").addEventListener("click", send);
+$("#send").addEventListener("click", () => { if (!sending) send(); });
 
 const OFFLINE_MSG = "<b>Hukix 2.0 live chat is coming soon.</b> Chat opens right here as soon as it's ready. " +
   "Meanwhile, <a href=\"https://github.com/loophalt/hukix-cli/releases/download/v0.2.0/hukix.exe\">download Hukix Terminal for Windows</a>.";
@@ -841,64 +898,130 @@ function renderApproval(bubble, chat, assistantMsg, chatPayload, pending){
   bubble.appendChild(row);
 }
 
-async function send(){
-  const text = input.value.trim();
-  if (!text || sending) return;
-  sending = true; $("#send").disabled = true;
-  input.value = ""; autoGrow();
+let abortCtrl = null;
+async function send(overrideText, opts){
+  opts = opts || {};
+  const text = (overrideText != null ? overrideText : input.value).trim();
+  const atts = window._attachments || [];
+  if ((!text && !atts.length) || sending) return;
+  sending = true;
+  const sendBtn = $("#send");
+  sendBtn.disabled = false; sendBtn.textContent = "■ Stop";
+  if (overrideText == null){ input.value = ""; autoGrow(); }
 
   let chat = currentChat();
   if (!chat){
-    chat = { id: Date.now().toString(36), title: text.slice(0, 48), messages: [] };
+    chat = { id: Date.now().toString(36), title: (text || "Attachment").slice(0, 48), messages: [] };
     chats.unshift(chat); currentId = chat.id;
   }
-  chat.messages.push({ role: "user", content: text });
-  addMessageEl("user", text);
+  // Attachments: text/code files ride inside the message; images go as data URLs.
+  let fullText = text;
+  const images = [];
+  for (const a of atts){
+    if (a.kind === "image") images.push(a.dataUrl);
+    else fullText += "\n\n--- File: " + a.name + " ---\n" + a.text.slice(0, 30000);
+  }
+  if (!opts.skipPush){
+    chat.messages.push({ role: "user", content: fullText || "Describe this image." });
+    addMessageEl("user", text + (atts.length ? "\n📎 " + atts.map(a => a.name).join(", ") : ""),
+      false, chat.messages.length - 1);
+  }
+  window._attachments = [];
+  if (window.renderAttachments) window.renderAttachments();
   saveChats(); renderHistory();
 
   const bubble = addMessageEl("assistant", "");
   bubble.innerHTML = '<span class="typing"></span>';
 
-  let replyText = null, noticeHtml = null, toolActivity = [], pendingApproval = null;
+  let replyText = null, noticeHtml = null, toolActivity = [], pendingApproval = null, sources = [];
   const chatPayload = () => ({
     messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
     mode: mode,
-    teamId: activeTeamId || undefined
+    teamId: activeTeamId || undefined,
+    stream: true,
+    webSearch: !!window._webSearch,
+    deepThink: !!window._deepThink,
+    images: images.length ? images : undefined,
+    customInstructions: localStorage.getItem("hukix-custom") || undefined,
+    memory: localStorage.getItem("hukix-memory") || undefined
   });
+  abortCtrl = new AbortController();
   if (PROXY_URL){
     try {
       const res = await fetch(PROXY_URL + "/api/chat", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(chatPayload())
+        body: JSON.stringify(chatPayload()),
+        signal: abortCtrl.signal
       });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.reply){
-        replyText = data.reply;
-        toolActivity = data.toolActivity || [];
-        pendingApproval = data.pendingApproval || null;
+      const ctype = res.headers.get("Content-Type") || "";
+      if (ctype.includes("text/event-stream") && res.body){
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "", acc = "";
+        while (true){
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let idx;
+          while ((idx = buf.indexOf("\n\n")) >= 0){
+            const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+            const ev = (chunk.match(/^event: (.+)$/m) || [])[1];
+            const dataLine = (chunk.match(/^data: (.+)$/m) || [])[1];
+            if (!dataLine) continue;
+            let data = {}; try { data = JSON.parse(dataLine); } catch (e) {}
+            if (ev === "meta"){
+              toolActivity = data.toolActivity || [];
+              sources = data.sources || [];
+              pendingApproval = data.pendingApproval || null;
+            } else if (ev === "delta"){
+              acc += data.text || "";
+              bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(acc) +
+                '<span class="typing"></span>';
+              $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
+            } else if (ev === "error"){
+              if (data.error === "usage_limit"){
+                const when = data.resetAt ? new Date(data.resetAt).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"}) : "";
+                noticeHtml = "<b>Usage limit reached</b> — " +
+                  (data.scope === "weekly" ? "you have used your weekly Hukix quota." : "you have used your Hukix quota for this 5-hour window.") +
+                  (when ? " Your quota starts coming back <b>" + esc(when) + "</b>." : "") +
+                  ' <a href="#" onclick="showView(\'usage\');return false;">See your usage</a>';
+              } else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
+            }
+          }
+        }
+        if (acc) replyText = acc;
+        else if (!noticeHtml) noticeHtml = OFFLINE_MSG;
+      } else {
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.reply){
+          replyText = data.reply;
+          toolActivity = data.toolActivity || [];
+          sources = data.sources || [];
+          pendingApproval = data.pendingApproval || null;
+        }
+        else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
       }
-      else if (data.error === "usage_limit"){
-        const when = data.resetAt ? new Date(data.resetAt).toLocaleString([], {weekday:"short", hour:"numeric", minute:"2-digit"}) : "";
-        noticeHtml = "<b>Usage limit reached</b> — " +
-          (data.scope === "weekly" ? "you have used your weekly Hukix quota." : "you have used your Hukix quota for this 5-hour window.") +
-          (when ? " Your quota starts coming back <b>" + esc(when) + "</b>." : "") +
-          ' <a href="#" onclick="showView(\'usage\');return false;">See your usage</a>';
-      }
-      else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
     } catch (e) {
-      noticeHtml = OFFLINE_MSG;
+      if (e && e.name === "AbortError"){
+        replyText = bubble.textContent.trim() && !bubble.querySelector(".typing")
+          ? null : null;
+        noticeHtml = "<b>Stopped.</b> You stopped this reply.";
+      } else noticeHtml = OFFLINE_MSG;
     }
   } else {
     await new Promise(r => setTimeout(r, 600));
     noticeHtml = OFFLINE_MSG;
   }
   if (replyText){
-    bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(replyText);
+    bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(replyText) +
+      (window.sourcesHtml ? window.sourcesHtml(sources) : "");
     wireCopyButtons(bubble);
     const assistantMsg = { role: "assistant", content: replyText };
     chat.messages.push(assistantMsg);
+    if (window.hukixMsgActions)
+      window.hukixMsgActions(bubble.parentElement, "assistant", replyText, chat.messages.length - 1);
     if (pendingApproval) renderApproval(bubble, chat, assistantMsg, chatPayload, pendingApproval);
   } else {
     bubble.innerHTML = '<div class="notice">' + noticeHtml + "</div>";
@@ -906,8 +1029,11 @@ async function send(){
   }
   $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
   saveChats();
-  sending = false; $("#send").disabled = false; input.focus();
+  sending = false; abortCtrl = null;
+  sendBtn.disabled = false; sendBtn.textContent = "Send ↑";
+  input.focus();
 }
+$("#send").addEventListener("click", () => { if (sending && abortCtrl) abortCtrl.abort(); });
 
 /* ---------- Login ---------- */
 let currentUser = null;
@@ -1781,5 +1907,360 @@ if (grid){
 .skill-card span{color:#6b7280;font-size:13px}
 .skill-card:hover{border-color:#16a34a}
 </style>
+<style>
+/* Hukix features: dark option (default white), actions, sources, preview */
+html[data-theme="dark"]{--bg:#171717;--surface:#212121;--sidebar:#171717;--surface2:#2f2f2f;--hover:#2a2a2a;--border:#333;--text:#ececec;--muted:#b4b4b4;--code-bg:#2f2f2f;--accent-soft:#2f2f2f}
+html[data-theme="dark"] .page p,html[data-theme="dark"] .tier ul{color:#d6d6d6}
+html[data-theme="dark"] .skill-card{background:#212121;border-color:#333}
+html[data-theme="dark"] .skill-card span{color:#b4b4b4}
+.tok-kw{color:#7dd3fc}.tok-str{color:#86efac}.tok-com{color:#9ca3af;font-style:italic}.tok-num{color:#fbbf24}
+.code-tools{position:absolute;top:8px;right:8px;display:flex;gap:6px;align-items:center}
+.code-tools .copy{position:static}
+.code-lang{color:#9ca3af;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.preview-btn{background:#15803d;color:#fff;border:none;border-radius:7px;padding:4px 10px;font-size:12px}
+.preview-btn:hover{background:#166534}
+.bubble table{border-collapse:collapse;margin:10px 0;font-size:14px}
+.bubble th,.bubble td{border:1px solid var(--border);padding:7px 11px;text-align:left}
+.bubble th{background:var(--surface2)}
+.table-wrap{overflow-x:auto}
+.bubble blockquote{border-left:3px solid var(--accent);padding:2px 0 2px 14px;margin:9px 0;color:var(--muted)}
+.bubble hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.bubble ol{margin:7px 0 7px 20px}
+.math{font-family:Georgia,serif;font-style:italic;background:var(--surface2);border-radius:5px;padding:1px 6px}
+.msg-actions{display:flex;gap:4px;margin:2px 4px 0;opacity:0;transition:opacity .15s}
+.msg:hover .msg-actions{opacity:1}
+.msg-actions button{background:none;border:none;color:var(--muted);font-size:12.5px;padding:4px 8px;border-radius:7px}
+.msg-actions button:hover{background:var(--hover);color:var(--text)}
+.sources{margin:12px 4px 0;border-top:1px solid var(--border);padding-top:10px}
+.sources b{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.sources ol{margin:6px 0 0 18px;font-size:13.5px;line-height:1.7}
+.tool-btn{background:none;border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--text)}
+.tool-btn:hover{background:var(--hover)}
+.tool-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#attach-row{display:none;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.attach-chip{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:5px 10px;font-size:12.5px}
+.attach-chip img{width:30px;height:30px;object-fit:cover;border-radius:6px}
+.attach-chip button{background:none;border:none;color:var(--muted);font-size:14px}
+#hist-search{width:100%;border:1px solid var(--border);border-radius:9px;padding:8px 11px;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+.side-tools{display:flex;flex-wrap:wrap;gap:5px;padding:4px 6px}
+.side-tools button{background:none;border:1px solid var(--border);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--text)}
+.side-tools button:hover{background:var(--hover)}
+#preview-modal,#settings-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:70;align-items:center;justify-content:center;padding:18px}
+#preview-modal.show,#settings-modal.show{display:flex}
+.preview-card{background:var(--surface);border-radius:18px;width:100%;max-width:920px;height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 50px rgba(0,0,0,.25)}
+.preview-head{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--border)}
+.preview-head b{flex:1}
+.preview-card iframe{flex:1;border:none;width:100%;background:#fff}
+.settings-card{background:var(--surface);border-radius:20px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:28px;position:relative}
+.settings-card h2{font-size:20px;margin-bottom:6px}
+.settings-card label{display:block;font-size:13px;font-weight:600;margin:18px 0 6px}
+.settings-card textarea{width:100%;border:1px solid var(--border);border-radius:12px;padding:11px 13px;font-family:inherit;font-size:14px;background:var(--surface);color:var(--text);resize:vertical}
+.settings-card .hint{font-size:12.5px;color:var(--muted);line-height:1.55}
+#skills-search{width:100%;max-width:420px;border:1px solid var(--border);border-radius:999px;padding:10px 16px;font-size:14px;background:var(--surface);color:var(--text);outline:none;margin-top:16px}
+.model-select{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 10px;font-size:13px;font-family:inherit}
+@media print{#sidebar,#composer-wrap,#context-bar,#topbar{display:none!important}body{overflow:visible}#chat-scroll{overflow:visible}}
+</style>
+<script>
+"use strict";
+/* ===== Hukix feature pack: attach, voice, search/deep toggles, actions,
+   share/export, settings/memory, dark option, preview, shortcuts ===== */
+window._attachments = [];
+window._webSearch = false;
+window._deepThink = false;
+
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
+
+/* --- sources under a reply --- */
+window.sourcesHtml = function(sources){
+  if (!sources || !sources.length) return "";
+  const items = sources.map(s =>
+    '<li><a href="' + esc(s.url) + '" target="_blank" rel="noopener">' +
+    esc(s.title || s.url) + "</a></li>").join("");
+  return '<div class="sources"><b>Sources</b><ol>' + items + "</ol></div>";
+};
+
+/* --- artifact-style live preview --- */
+const previewModal = el("div"); previewModal.id = "preview-modal";
+previewModal.innerHTML = '<div class="preview-card"><div class="preview-head"><b>Hukix Preview</b>' +
+  '<button class="tool-btn" id="preview-open">Open in new tab</button>' +
+  '<button class="tool-btn" id="preview-close">✕ Close</button></div>' +
+  '<iframe id="preview-frame" sandbox="allow-scripts"></iframe></div>';
+document.body.appendChild(previewModal);
+let previewCode = "";
+window.hukixPreview = function(code){
+  previewCode = code;
+  const frame = document.getElementById("preview-frame");
+  frame.srcdoc = /<html[\s>]/i.test(code) ? code :
+    "<!DOCTYPE html><html><head><meta charset='utf-8'><style>body{font-family:sans-serif;margin:20px}</style></head><body>" + code + "</body></html>";
+  previewModal.classList.add("show");
+};
+document.getElementById("preview-close").addEventListener("click", () => previewModal.classList.remove("show"));
+previewModal.addEventListener("click", e => { if (e.target === previewModal) previewModal.classList.remove("show"); });
+document.getElementById("preview-open").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([previewCode], { type: "text/html" }));
+  window.open(url, "_blank");
+});
+
+/* --- per-message actions: copy, speak, edit, regenerate --- */
+window.hukixMsgActions = function(wrap, role, content, idx){
+  if (wrap.querySelector(".msg-actions")) return;
+  const row = el("div", "msg-actions");
+  const copy = el("button", "", "⧉ Copy");
+  copy.addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(content);
+    copy.textContent = "✓ Copied"; setTimeout(() => copy.textContent = "⧉ Copy", 1300);
+  });
+  row.appendChild(copy);
+  if (role === "assistant"){
+    const speak = el("button", "", "🔊 Listen");
+    speak.addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const plain = content.replace(/```[\s\S]*?```/g, " code block ").replace(/[#>*`]/g, "");
+      const u = new SpeechSynthesisUtterance(plain.slice(0, 3000));
+      speechSynthesis.speak(u);
+    });
+    const regen = el("button", "", "↻ Regenerate");
+    regen.addEventListener("click", () => {
+      const chat = currentChat(); if (!chat || sending) return;
+      const lastUser = [...chat.messages].reverse().find(m => m.role === "user");
+      if (!lastUser) return;
+      while (chat.messages.length && chat.messages[chat.messages.length-1].role !== "user") chat.messages.pop();
+      saveChats(); renderMessages();
+      send(lastUser.content, { skipPush: true });
+    });
+    row.append(speak, regen);
+  } else {
+    const edit = el("button", "", "✎ Edit");
+    edit.addEventListener("click", () => {
+      const chat = currentChat(); if (!chat || sending) return;
+      const next = window.prompt("Edit your message", content);
+      if (next == null || !next.trim()) return;
+      const at = (idx != null && chat.messages[idx]) ? idx : chat.messages.length - 1;
+      chat.messages = chat.messages.slice(0, at);
+      saveChats(); renderMessages();
+      send(next.trim());
+    });
+    row.appendChild(edit);
+  }
+  wrap.appendChild(row);
+};
+
+/* --- composer tools: attach, mic, web search, deep think, model --- */
+const composer = document.getElementById("composer");
+const attachRow = el("div"); attachRow.id = "attach-row";
+composer.insertBefore(attachRow, composer.firstChild);
+window.renderAttachments = function(){
+  attachRow.innerHTML = "";
+  attachRow.style.display = window._attachments.length ? "flex" : "none";
+  window._attachments.forEach((a, i) => {
+    const chip = el("span", "attach-chip");
+    if (a.kind === "image"){ const img = el("img"); img.src = a.dataUrl; chip.appendChild(img); }
+    chip.appendChild(el("span", "", (a.kind === "image" ? "🖼 " : "📄 ") + a.name));
+    const x = el("button", "", "×");
+    x.addEventListener("click", () => { window._attachments.splice(i, 1); window.renderAttachments(); });
+    chip.appendChild(x);
+    attachRow.appendChild(chip);
+  });
+};
+const fileInput = el("input"); fileInput.type = "file"; fileInput.multiple = true;
+fileInput.accept = "image/*,.txt,.md,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.php,.rb,.html,.css,.json,.xml,.yml,.yaml,.toml,.sh,.sql,.csv,.log";
+fileInput.style.display = "none";
+document.body.appendChild(fileInput);
+fileInput.addEventListener("change", () => {
+  [...fileInput.files].slice(0, 5).forEach(f => {
+    if (f.size > 4000000){ window.alert(f.name + " is too large (max 4 MB)."); return; }
+    const reader = new FileReader();
+    if (f.type.startsWith("image/")){
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, 1024 / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          window._attachments.push({ kind: "image", name: f.name, dataUrl: canvas.toDataURL("image/jpeg", 0.85) });
+          window.renderAttachments();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(f);
+    } else {
+      reader.onload = () => {
+        window._attachments.push({ kind: "text", name: f.name, text: String(reader.result || "") });
+        window.renderAttachments();
+      };
+      reader.readAsText(f);
+    }
+  });
+  fileInput.value = "";
+});
+
+const row = composer.querySelector(".composer-row");
+const sendBtn = document.getElementById("send");
+function toolBtn(label, title, onClick){
+  const b = el("button", "tool-btn", label); b.type = "button"; b.title = title;
+  b.addEventListener("click", () => onClick(b));
+  row.insertBefore(b, sendBtn);
+  return b;
+}
+toolBtn("📎", "Attach a file or image", () => fileInput.click());
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR){
+  toolBtn("🎙", "Voice input", (b) => {
+    const rec = new SR();
+    rec.lang = navigator.language || "en-US";
+    rec.interimResults = true;
+    b.classList.add("on"); b.textContent = "● Listening…";
+    let finalText = "";
+    rec.onresult = e => {
+      let interim = "";
+      for (const r of e.results){ if (r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+      document.getElementById("input").value = finalText + interim;
+      autoGrow();
+    };
+    rec.onend = rec.onerror = () => { b.classList.remove("on"); b.textContent = "🎙"; };
+    rec.start();
+  });
+}
+toolBtn("🌐 Search", "Search the web and answer with sources", (b) => {
+  window._webSearch = !window._webSearch;
+  b.classList.toggle("on", window._webSearch);
+});
+toolBtn("🧠 Deep think", "Think step by step before answering", (b) => {
+  window._deepThink = !window._deepThink;
+  b.classList.toggle("on", window._deepThink);
+});
+const modelSel = el("select", "model-select");
+modelSel.title = "Model";
+modelSel.innerHTML = '<option selected>Hukix 2.0</option><option disabled>Hukix Code (Pro)</option>';
+row.insertBefore(modelSel, sendBtn);
+
+/* drag & drop + paste images */
+composer.addEventListener("dragover", e => e.preventDefault());
+composer.addEventListener("drop", e => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length){ fileInput.files = e.dataTransfer.files; fileInput.dispatchEvent(new Event("change")); }
+});
+document.getElementById("input").addEventListener("paste", e => {
+  const files = [...(e.clipboardData || {}).files || []];
+  if (files.length){ fileInput.files = e.clipboardData.files; fileInput.dispatchEvent(new Event("change")); }
+});
+
+/* --- sidebar: chat search, share/export, dark, settings --- */
+const historyBox = document.getElementById("history");
+const histSearch = el("input"); histSearch.id = "hist-search";
+histSearch.placeholder = "Search chats… (Ctrl+K)";
+historyBox.parentElement.insertBefore(histSearch, historyBox);
+histSearch.addEventListener("input", () => { window._histQuery = histSearch.value; renderHistory(); });
+
+const sideTools = el("div", "side-tools");
+historyBox.parentElement.insertBefore(sideTools, document.getElementById("account"));
+function sideBtn(label, fn){ const b = el("button", "", label); b.addEventListener("click", fn); sideTools.appendChild(b); return b; }
+
+sideBtn("🔗 Share", () => {
+  const chat = currentChat();
+  if (!chat || !chat.messages.length){ window.alert("Open a chat first, then share it."); return; }
+  const payload = btoa(unescape(encodeURIComponent(JSON.stringify(
+    { title: chat.title, messages: chat.messages.filter(m => !m.notice) }))));
+  const url = location.origin + location.pathname + "#share=" + payload;
+  if (navigator.clipboard) navigator.clipboard.writeText(url);
+  window.prompt("Share link (copied):", url);
+});
+sideBtn("⬇ Export", () => {
+  const chat = currentChat();
+  if (!chat || !chat.messages.length){ window.alert("Open a chat first, then export it."); return; }
+  const md = "# " + chat.title + "\n\n" + chat.messages.filter(m => !m.notice)
+    .map(m => "## " + (m.role === "user" ? "You" : "Hukix") + "\n\n" + m.content).join("\n\n");
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+  a.download = "hukix-chat.md"; a.click();
+});
+sideBtn("🖨 PDF", () => window.print());
+const darkBtn = sideBtn("🌙 Dark", () => {
+  const dark = document.documentElement.dataset.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "" : "dark";
+  darkBtn.textContent = dark ? "🌙 Dark" : "☀️ Light";
+  try { localStorage.setItem("hukix-theme", dark ? "light" : "dark"); } catch (e) {}
+});
+try {
+  if (localStorage.getItem("hukix-theme") === "dark"){
+    document.documentElement.dataset.theme = "dark"; darkBtn.textContent = "☀️ Light";
+  }
+} catch (e) {}
+
+/* settings: custom instructions + memory */
+const settingsModal = el("div"); settingsModal.id = "settings-modal";
+settingsModal.innerHTML = '<div class="settings-card"><button class="login-close" id="settings-close">×</button>' +
+  "<h2>Hukix Settings</h2><p class='hint'>Saved on this device and sent with your chats.</p>" +
+  "<label>Custom instructions</label>" +
+  "<textarea id='set-custom' rows='4' placeholder='e.g. Always answer in Roman Urdu. Prefer TypeScript examples.'></textarea>" +
+  "<label>Memory — things Hukix should remember about you</label>" +
+  "<textarea id='set-memory' rows='4' placeholder='e.g. I build Next.js sites for US clients.'></textarea>" +
+  "<button class='login-submit' id='settings-save'>Save settings</button>" +
+  "<p class='hint'>Keyboard: Ctrl+K search chats · Ctrl+Shift+O new chat · Esc stop / close.</p></div>";
+document.body.appendChild(settingsModal);
+sideBtn("⚙ Settings", () => {
+  document.getElementById("set-custom").value = localStorage.getItem("hukix-custom") || "";
+  document.getElementById("set-memory").value = localStorage.getItem("hukix-memory") || "";
+  settingsModal.classList.add("show");
+});
+document.getElementById("settings-close").addEventListener("click", () => settingsModal.classList.remove("show"));
+settingsModal.addEventListener("click", e => { if (e.target === settingsModal) settingsModal.classList.remove("show"); });
+document.getElementById("settings-save").addEventListener("click", () => {
+  try {
+    localStorage.setItem("hukix-custom", document.getElementById("set-custom").value.slice(0, 2000));
+    localStorage.setItem("hukix-memory", document.getElementById("set-memory").value.slice(0, 2000));
+  } catch (e) {}
+  settingsModal.classList.remove("show");
+});
+
+/* --- skills search --- */
+const skillsGrid = document.getElementById("skills-grid");
+if (skillsGrid){
+  const search = el("input"); search.id = "skills-search";
+  search.placeholder = "Search skills…";
+  skillsGrid.parentElement.insertBefore(search, skillsGrid);
+  search.addEventListener("input", () => {
+    const q = search.value.toLowerCase();
+    skillsGrid.querySelectorAll(".skill-card").forEach(card => {
+      card.style.display = card.textContent.toLowerCase().includes(q) ? "" : "none";
+    });
+  });
+}
+
+/* --- shared chat link --- */
+(function loadShared(){
+  const m = location.hash.match(/#share=(.+)/);
+  if (!m) return;
+  try {
+    const data = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
+    if (!data.messages || !data.messages.length) return;
+    const chat = { id: Date.now().toString(36), title: (data.title || "Shared chat") + " (shared)", messages: data.messages };
+    chats.unshift(chat); currentId = chat.id;
+    saveChats(); renderHistory(); renderMessages();
+    history.replaceState(null, "", location.pathname + location.search);
+  } catch (e) {}
+})();
+
+/* --- keyboard shortcuts --- */
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){
+    e.preventDefault(); showView("chat");
+    document.getElementById("sidebar").classList.add("open");
+    histSearch.focus();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "o"){
+    e.preventDefault(); document.getElementById("new-chat").click();
+  }
+  if (e.key === "Escape"){
+    previewModal.classList.remove("show");
+    settingsModal.classList.remove("show");
+    if (sending && abortCtrl) abortCtrl.abort();
+    if ("speechSynthesis" in window) speechSynthesis.cancel();
+  }
+});
+</script>
 </body>
 </html>
