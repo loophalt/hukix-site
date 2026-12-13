@@ -680,7 +680,15 @@ function wireCopyButtons(root){
 }
 
 /* ---------- Messages ---------- */
-function addMessageEl(role, content, isNotice, msgIndex){
+function generatedImageHtml(image){
+  if (!image || !image.dataUrl || !String(image.dataUrl).startsWith("data:image/")) return "";
+  const ext = image.mime === "image/png" ? "png" : "jpg";
+  return '<div class="gen-image"><img src="' + image.dataUrl + '" alt="' +
+    esc(image.prompt || "Generated image") + '">' +
+    '<a class="gen-download" href="' + image.dataUrl +
+    '" download="hukix-image.' + ext + '">⬇ Download image</a></div>';
+}
+function addMessageEl(role, content, isNotice, msgIndex, image){
   const wrap = document.createElement("div");
   wrap.className = "msg " + role;
   const who = document.createElement("div"); who.className = "who";
@@ -688,7 +696,7 @@ function addMessageEl(role, content, isNotice, msgIndex){
   const bubble = document.createElement("div"); bubble.className = "bubble";
   if (isNotice) bubble.innerHTML = '<div class="notice">' + content + "</div>";
   else if (role === "user") bubble.textContent = content;
-  else { bubble.innerHTML = renderMarkdown(content); wireCopyButtons(bubble); }
+  else { bubble.innerHTML = renderMarkdown(content) + generatedImageHtml(image); wireCopyButtons(bubble); }
   wrap.append(who, bubble);
   if (window.hukixMsgActions && !isNotice) window.hukixMsgActions(wrap, role, content, msgIndex);
   $("#messages").appendChild(wrap);
@@ -700,7 +708,7 @@ function renderMessages(){
   $("#messages").innerHTML = "";
   const c = currentChat();
   $("#welcome").style.display = (c && c.messages.length) ? "none" : "";
-  if (c) c.messages.forEach((m, i) => addMessageEl(m.role, m.content, m.notice, i));
+  if (c) c.messages.forEach((m, i) => addMessageEl(m.role, m.content, m.notice, i, m.image));
 }
 
 /* ---------- Suggestions ---------- */
@@ -848,7 +856,10 @@ async function send(overrideText, opts){
   const bubble = addMessageEl("assistant", "");
   bubble.innerHTML = '<span class="typing"></span>';
 
-  let replyText = null, noticeHtml = null, toolActivity = [], pendingApproval = null, sources = [];
+  let replyText = null, noticeHtml = null, toolActivity = [], pendingApproval = null, sources = [], genImage = null;
+  const imageMode = !!window._imageMode;
+  window._imageMode = false;
+  if (window._imageBtn) window._imageBtn.classList.remove("on");
   const chatPayload = () => ({
     messages: chat.messages.filter(m => !m.notice).map(m => ({ role: m.role, content: m.content })),
     mode: mode,
@@ -856,6 +867,7 @@ async function send(overrideText, opts){
     stream: true,
     webSearch: !!window._webSearch,
     deepThink: !!window._deepThink,
+    image: imageMode || undefined,
     images: images.length ? images : undefined,
     customInstructions: localStorage.getItem("hukix-custom") || undefined,
     memory: localStorage.getItem("hukix-memory") || undefined
@@ -890,6 +902,7 @@ async function send(overrideText, opts){
               toolActivity = data.toolActivity || [];
               sources = data.sources || [];
               pendingApproval = data.pendingApproval || null;
+              genImage = data.image || null;
             } else if (ev === "delta"){
               acc += data.text || "";
               bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(acc) +
@@ -915,6 +928,7 @@ async function send(overrideText, opts){
           toolActivity = data.toolActivity || [];
           sources = data.sources || [];
           pendingApproval = data.pendingApproval || null;
+          genImage = data.image || null;
         }
         else noticeHtml = "<b>Hukix 2.0</b> — " + esc(data.message || "Chat is coming soon.");
       }
@@ -931,9 +945,11 @@ async function send(overrideText, opts){
   }
   if (replyText){
     bubble.innerHTML = toolActivityHtml(toolActivity) + renderMarkdown(replyText) +
+      generatedImageHtml(genImage) +
       (window.sourcesHtml ? window.sourcesHtml(sources) : "");
     wireCopyButtons(bubble);
     const assistantMsg = { role: "assistant", content: replyText };
+    if (genImage) assistantMsg.image = genImage;
     chat.messages.push(assistantMsg);
     if (window.hukixMsgActions)
       window.hukixMsgActions(bubble.parentElement, "assistant", replyText, chat.messages.length - 1);
@@ -1902,6 +1918,10 @@ html[data-theme="dark"] .skill-card span{color:#b4b4b4}
 .settings-card .hint{font-size:12.5px;color:var(--muted);line-height:1.55}
 #skills-search{width:100%;max-width:420px;border:1px solid var(--border);border-radius:999px;padding:10px 16px;font-size:14px;background:var(--surface);color:var(--text);outline:none;margin-top:16px}
 .model-select{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:6px 10px;font-size:13px;font-family:inherit}
+.gen-image{margin-top:12px}
+.gen-image img{max-width:100%;width:512px;border-radius:14px;border:1px solid var(--border);display:block}
+.gen-download{display:inline-block;margin-top:9px;border:1px solid var(--border);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--text);text-decoration:none;background:var(--surface)}
+.gen-download:hover{background:var(--hover)}
 @media print{#sidebar,#composer-wrap,#context-bar,#topbar{display:none!important}body{overflow:visible}#chat-scroll{overflow:visible}}
 </style>
 <script>
@@ -1911,6 +1931,7 @@ html[data-theme="dark"] .skill-card span{color:#b4b4b4}
 window._attachments = [];
 window._webSearch = false;
 window._deepThink = false;
+window._imageMode = false;
 
 function el(tag, cls, text){ const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e; }
 
@@ -2075,6 +2096,15 @@ toolBtn("🌐 Search", "Search the web and answer with sources", (b) => {
 toolBtn("🧠 Deep think", "Think step by step before answering", (b) => {
   window._deepThink = !window._deepThink;
   b.classList.toggle("on", window._deepThink);
+});
+window._imageBtn = toolBtn("🎨 Image", "Generate a real image from your description", (b) => {
+  window._imageMode = !window._imageMode;
+  b.classList.toggle("on", window._imageMode);
+  if (window._imageMode){
+    const inp = document.getElementById("input");
+    if (!inp.value.trim()) inp.placeholder = "Describe the image you want…";
+    inp.focus();
+  }
 });
 const modelSel = el("select", "model-select");
 modelSel.title = "Model";
