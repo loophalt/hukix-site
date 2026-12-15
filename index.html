@@ -253,6 +253,11 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
 .login-status{font-size:13.5px;color:var(--muted);line-height:1.55;margin-top:12px;min-height:20px}
 .login-status.error{color:#b91c1c}
 .login-back{background:none;border:none;color:var(--muted);font-size:13.5px;margin-top:8px;text-decoration:underline}
+.login-links{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.login-links .login-back{margin-top:0}
+.login-code-btn{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:11px 16px;font-size:14.5px;font-weight:500;color:var(--text);margin:9px 0}
+.login-code-btn:hover{background:var(--sidebar)}
+.login-code-btn:disabled{opacity:.45;cursor:default}
 #scrim{display:none}
 @media(max-width:820px){
   #sidebar{position:fixed;top:0;bottom:0;left:0;transform:translateX(-105%);transition:transform .25s;box-shadow:var(--shadow)}
@@ -480,7 +485,20 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       </button>
       <div class="login-divider">or</div>
       <input class="login-input" id="login-email" type="email" placeholder="Email address" autocomplete="email">
-      <button class="login-submit" id="login-email-send">Email me a sign-in code</button>
+      <input class="login-input" id="login-password" type="password" placeholder="Password" autocomplete="current-password">
+      <button class="login-submit" id="login-password-btn">Sign in with password</button>
+      <div class="login-links">
+        <button class="login-back" id="login-signup-btn">Create account</button>
+        <button class="login-back" id="login-forgot-btn">Forgot password?</button>
+      </div>
+      <button class="login-code-btn" id="login-email-send">Email me a sign-in code instead</button>
+    </div>
+    <div id="login-reset-step" style="display:none">
+      <p class="login-sub">Set a new password for your Hukix account.</p>
+      <input class="login-input" id="login-reset-password" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+      <input class="login-input" id="login-reset-confirm" type="password" placeholder="Repeat new password" autocomplete="new-password">
+      <button class="login-submit" id="login-reset-btn">Set new password</button>
+      <button class="login-back" id="login-reset-back">Back to sign in</button>
     </div>
     <div id="login-code-step" style="display:none">
       <p class="login-sub" id="login-code-hint">Enter the 6-digit code we sent you.</p>
@@ -1016,13 +1034,17 @@ async function refreshAuthMethods(){
   mark("#login-github", authMethods.github, "GitHub");
   mark("#login-google", authMethods.google, "Google");
   mark("#login-email-send", authMethods.email, "Email");
+  mark("#login-password-btn", authMethods.password, "Password");
   const emailInput = $("#login-email");
-  if (emailInput) emailInput.disabled = !authMethods.email;
+  if (emailInput) emailInput.disabled = !(authMethods.email || authMethods.password);
+  const pwInput = $("#login-password");
+  if (pwInput) pwInput.disabled = !authMethods.password;
 }
 function openLogin(){
   $("#login-modal").classList.add("show");
   $("#login-choices").style.display = "";
   $("#login-code-step").style.display = "none";
+  $("#login-reset-step").style.display = "none";
   setLoginStatus(PROXY_URL ? "" : "Login is coming soon — Hukix Terminal is available to download today.");
   refreshAuthMethods();
 }
@@ -1089,6 +1111,91 @@ $("#login-code").addEventListener("keydown", e => {
   if (e.key === "Enter") $("#login-email-verify").click();
 });
 
+async function passwordAuth(path, extra, btn){
+  const email = $("#login-email").value.trim();
+  const password = $("#login-password").value;
+  if (!email){ setLoginStatus("Enter your email address.", true); return; }
+  if (!password){ setLoginStatus("Enter your password.", true); return; }
+  btn.disabled = true;
+  try {
+    const res = await fetch(PROXY_URL + path, {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ email, password }, extra || {}))
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Something went wrong. Please try again.");
+    currentUser = data.user;
+    $("#login-password").value = "";
+    renderAccount();
+    closeLogin();
+  } catch (e) { setLoginStatus(e.message, true); }
+  btn.disabled = false;
+}
+$("#login-password-btn").addEventListener("click", e =>
+  passwordAuth("/auth/password/login", null, e.currentTarget));
+$("#login-signup-btn").addEventListener("click", e => {
+  if ($("#login-password").value.length < 8){
+    setLoginStatus("Choose a password of at least 8 characters, then tap Create account.", true);
+    $("#login-password").focus();
+    return;
+  }
+  passwordAuth("/auth/password/signup", null, e.currentTarget);
+});
+$("#login-password").addEventListener("keydown", e => {
+  if (e.key === "Enter") $("#login-password-btn").click();
+});
+$("#login-forgot-btn").addEventListener("click", async e => {
+  const email = $("#login-email").value.trim();
+  if (!email){ setLoginStatus("Enter your email address first, then tap Forgot password.", true); return; }
+  const btn = e.currentTarget; btn.disabled = true;
+  setLoginStatus("Sending reset link…");
+  try {
+    const res = await fetch(PROXY_URL + "/auth/password/forgot", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Could not send the reset link.");
+    setLoginStatus(data.message || "If an account exists for that email, a password reset link is on its way.");
+  } catch (err) { setLoginStatus(err.message, true); }
+  btn.disabled = false;
+});
+
+let resetToken = "";
+function openResetStep(token){
+  resetToken = token;
+  $("#login-modal").classList.add("show");
+  $("#login-choices").style.display = "none";
+  $("#login-code-step").style.display = "none";
+  $("#login-reset-step").style.display = "";
+  setLoginStatus("");
+  $("#login-reset-password").focus();
+}
+$("#login-reset-back").addEventListener("click", openLogin);
+$("#login-reset-btn").addEventListener("click", async e => {
+  const password = $("#login-reset-password").value;
+  const confirm = $("#login-reset-confirm").value;
+  if (password.length < 8){ setLoginStatus("Password must be at least 8 characters.", true); return; }
+  if (password !== confirm){ setLoginStatus("Passwords do not match.", true); return; }
+  const btn = e.currentTarget; btn.disabled = true;
+  try {
+    const res = await fetch(PROXY_URL + "/auth/password/reset", {
+      method: "POST", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetToken, password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || "Could not reset the password.");
+    $("#login-reset-password").value = "";
+    $("#login-reset-confirm").value = "";
+    if (data.user){ currentUser = data.user; renderAccount(); closeLogin(); }
+    else { openLogin(); setLoginStatus(data.message || "Password updated. Please sign in."); }
+  } catch (err) { setLoginStatus(err.message, true); }
+  btn.disabled = false;
+});
+
 function renderAccount(){
   const box = $("#account");
   const topBtn = $("#topbar-signin");
@@ -1142,6 +1249,13 @@ async function loadMe(){
 }
 (function handleLoginReturn(){
   const params = new URLSearchParams(window.location.search);
+  if (params.has("reset")){
+    const token = params.get("reset");
+    params.delete("reset");
+    const qs = params.toString();
+    history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
+    if (token) openResetStep(token);
+  }
   if (params.has("login")){
     const loginResult = params.get("login");
     const ok = loginResult === "ok";
