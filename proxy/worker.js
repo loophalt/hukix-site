@@ -457,7 +457,7 @@ function emailConfigured(env) {
 // Send one email via Brevo (preferred, hukix.dev sender already set up)
 // or Resend. Returns true only when the provider accepted it.
 async function sendEmail(env, to, subject, text) {
-  const fromRaw = env.EMAIL_FROM || "Hukix <login@hukix.dev>";
+  const fromRaw = env.EMAIL_FROM || "Hukix <support@hukix.dev>";
   const m = fromRaw.match(/^(.*?)<([^>]+)>$/);
   const fromName = m ? m[1].trim() || "Hukix" : "Hukix";
   const fromEmail = m ? m[2].trim() : fromRaw.trim();
