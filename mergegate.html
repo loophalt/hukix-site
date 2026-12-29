@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MergeGate — Hukix</title><meta name="description" content="MergeGate checks every pull request before it merges. By Hukix."><link rel="icon" href="/favicon-32.png"><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fff;color:#111827}
+body{display:flex}
+#sidebar{width:264px;flex:0 0 264px;background:#f9f9f9;border-right:1px solid #e5e5e5;display:flex;flex-direction:column;padding:16px 12px;gap:12px;height:100vh;position:sticky;top:0;z-index:40}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 6px;text-decoration:none;color:#0d0d0d}
+.logo-mark{width:34px;height:34px;border-radius:9px;object-fit:cover;display:block;flex:0 0 auto}
+.logo-name{font-size:21px;font-weight:600;letter-spacing:-.02em}
+.logo-sub{font-size:11px;color:#5d5d5d}
+#new-chat{color:#0d0d0d;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500;text-decoration:none}
+#new-chat:hover{background:#ececec}
+#sidebar nav{display:flex;flex-direction:column;gap:2px}
+#sidebar nav a{text-align:left;padding:9px 10px;border-radius:9px;font-size:14px;color:#0d0d0d;display:flex;gap:9px;align-items:center;text-decoration:none}
+#sidebar nav a:hover{background:#ececec}
+#sidebar nav a.active{background:#ececec;font-weight:600}
+.side-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#5d5d5d;padding:8px 10px 2px}
+.side-spacer{flex:1}
+.side-foot{font-size:12px;color:#5d5d5d;padding:6px 10px;border-top:1px solid #e5e5e5}
+#content{flex:1;min-width:0;height:100vh;overflow-y:auto}
+#topbar{display:none;align-items:center;gap:10px;padding:10px 14px;background:#fff;border-bottom:1px solid #e5e5e5}
+#menu-btn{background:none;border:1px solid #e5e5e5;border-radius:8px;padding:6px 10px;font-size:16px;cursor:pointer}
+#scrim{display:none}
+@media(max-width:820px){
+  #sidebar{position:fixed;top:0;bottom:0;left:0;transform:translateX(-105%);transition:transform .25s;box-shadow:0 2px 12px rgba(0,0,0,.06)}
+  #sidebar.open{transform:none}
+  #scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+  #scrim.show{display:block}
+  #topbar{display:flex}
+}
+main{max-width:1080px;margin:0 auto;padding:44px 22px 70px}h1{font-size:40px;margin:0 0 12px;letter-spacing:-.02em}
+.lede{color:#4b5563;font-size:18px;line-height:1.6;max-width:720px}.btn{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;margin:8px 8px 0 0}
+.btn.ghost{background:#fff;color:#15803d;border:1px solid #bbf7d0}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:28px}
+.card{border:1px solid #e5e7eb;border-radius:14px;padding:18px}.card:hover{border-color:#16a34a}.card h3{margin:0 0 6px;font-size:16px}
+.card p{color:#6b7280;font-size:14px;line-height:1.55;margin:0 0 12px}.tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#15803d;font-weight:700}
+code.cmd{display:block;background:#111827;color:#e5e7eb;border-radius:9px;padding:10px 12px;font-size:11.5px;word-break:break-all;line-height:1.5;cursor:pointer}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}.controls input,.controls select{padding:11px 14px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;background:#fff}
+.controls input{flex:1;min-width:200px}.count{color:#6b7280;margin-top:14px;font-size:14px}
+.feat{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:30px}
+footer{border-top:1px solid #e5e7eb;padding:22px;text-align:center;color:#6b7280;font-size:14px}
+@media(max-width:640px){h1{font-size:30px}main{padding:30px 16px 50px}}</style></head>
+<body><div id="scrim"></div><aside id="sidebar"><a class="logo" href="/"><img class="logo-mark" src="/logo-small.webp" alt="Hukix" width="34" height="34" loading="lazy"><span><span class="logo-name">Hukix</span><br><span class="logo-sub">AI coding agent</span></span></a><a id="new-chat" href="/">+ New chat</a><nav id="nav"><a href="/">💬 Chat</a><div class="side-label">Products</div><a href="/loophalt">🛡 Loophalt</a><a href="/skills">⚡ Skills</a><a href="/mergegate" class="active">🚪 MergeGate</a><a href="/reelforge">🎬 ReelForge</a><a href="/browser">🌐 Hukix Browser</a></nav><div class="side-spacer"></div><div class="side-foot">Write · fix · explain code<br>hukix.tech</div></aside><div id="content"><div id="topbar"><button id="menu-btn" aria-label="Menu">☰</button><img class="logo-mark" src="/logo-small.webp" alt="Hukix" width="28" height="28" style="width:28px;height:28px;border-radius:7px" loading="lazy"><strong>Hukix</strong></div><main>
+<h1>MergeGate</h1><p class="lede">A gate for your pull requests. MergeGate verifies the change, runs the checks that matter, and only lets clean code through — with a clear report on every PR.</p>
+<a class="btn" href="https://github.com/loophalt/mergegate">View on GitHub</a><a class="btn ghost" href="/loophalt">Pair it with Loophalt</a>
+<div class="feat"><div class="card"><h3>Verify before merge</h3><p>The diff is checked on its true merge base, so what you review is what actually lands.</p></div><div class="card"><h3>Security checks</h3><p>Loophalt rules run on every PR. A new hole blocks the merge, not production.</p></div><div class="card"><h3>Clear verdicts</h3><p>Pass, hold, or fix — with the exact file and line. No mystery red crosses.</p></div><div class="card"><h3>Open source</h3><p>Self-host it on your own repos. No lock-in, no per-seat surprises.</p></div></div></main><footer>Hukix · hukix.dev · <a href="/privacy">Privacy</a></footer></div><script>var sb=document.getElementById("sidebar"),sc=document.getElementById("scrim");document.getElementById("menu-btn").addEventListener("click",function(){sb.classList.add("open");sc.classList.add("show");});sc.addEventListener("click",function(){sb.classList.remove("open");sc.classList.remove("show");});</script></body></html>

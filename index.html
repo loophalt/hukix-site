@@ -36,9 +36,9 @@ button{font-family:inherit;cursor:pointer}
 #new-chat{background:none;color:var(--text);border:none;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:500;text-align:left}
 #new-chat:hover{background:var(--hover)}
 nav{display:flex;flex-direction:column;gap:2px}
-nav button{background:none;border:none;text-align:left;padding:9px 10px;border-radius:9px;font-size:14px;color:var(--text);display:flex;gap:9px;align-items:center}
-nav button:hover{background:var(--hover)}
-nav button.active{background:var(--hover);color:var(--text);font-weight:600}
+nav button,nav a{background:none;border:none;text-align:left;padding:9px 10px;border-radius:9px;font-size:14px;color:var(--text);display:flex;gap:9px;align-items:center;text-decoration:none}
+nav button:hover,nav a:hover{background:var(--hover)}
+nav button.active,nav a.active{background:var(--hover);color:var(--text);font-weight:600}
 .side-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 10px 2px}
 #history{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
 .hist-item{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;font-size:13px;cursor:pointer;color:var(--text)}
@@ -282,10 +282,15 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="chat" class="active">💬 Chat</button>
     <button data-view="download">⬇ Download</button>
     <button data-view="model">🧠 Capabilities</button>
-    <button data-view="skills">⚡ Skills</button>
     <button data-view="apikeys">🔑 API Keys</button>
     <button data-view="connectors">🔌 Connectors</button>
     <button data-view="usage">📊 Usage</button>
+    <div class="side-label">Products</div>
+    <a href="/loophalt">🛡 Loophalt</a>
+    <a href="/skills">⚡ Skills</a>
+    <a href="/mergegate">🚪 MergeGate</a>
+    <a href="/reelforge">🎬 ReelForge</a>
+    <a href="/browser">🌐 Hukix Browser</a>
   </nav>
   <div class="side-label">Teams</div>
   <div id="teams-box">
