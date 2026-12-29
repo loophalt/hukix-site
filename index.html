@@ -218,6 +218,19 @@ nav button.active,nav a.active{background:var(--hover);color:var(--text);font-we
 .stat .num{font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.02em}
 .stat .lbl{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.45}
 footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:var(--muted);font-size:13px}
+/* ---------- Settings ---------- */
+.set-row{display:flex;align-items:center;gap:14px;margin:12px 0}
+.set-row label{flex:0 0 150px;font-size:14px;font-weight:600}
+.set-input{flex:1;margin:0;min-width:0}
+.set-value{font-size:14.5px;color:var(--muted);overflow-wrap:anywhere}
+.set-check{width:20px;height:20px;accent-color:var(--accent)}
+.set-hint{font-size:13px;color:var(--muted);line-height:1.55;margin:6px 0 12px}
+.set-btn{width:auto;padding:10px 20px;margin:8px 0}
+.set-actions{display:flex;gap:10px;flex-wrap:wrap}
+.set-actions .set-btn{margin:4px 0}
+.set-btn.danger{color:#b91c1c;border-color:#fecaca}
+#view-settings textarea{resize:vertical;font-family:inherit}
+@media(max-width:560px){.set-row label{flex-basis:110px}}
 /* ---------- Account / login ---------- */
 #account{border-top:1px solid var(--border);padding-top:12px}
 .signin-btn{width:100%;background:var(--text);color:#fff;border:none;border-radius:999px;padding:10px 16px;font-size:14px;font-weight:600}
@@ -285,6 +298,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     <button data-view="apikeys">🔑 API Keys</button>
     <button data-view="connectors">🔌 Connectors</button>
     <button data-view="usage">📊 Usage</button>
+    <button data-view="settings">⚙ Settings</button>
     <div class="side-label">Products</div>
     <a href="/loophalt">🛡 Loophalt</a>
     <a href="/skills">⚡ Skills</a>
@@ -470,6 +484,69 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
     </div>
     <footer>Hukix · hukix.tech</footer>
   </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="page">
+      <h1>Settings</h1>
+      <p class="lede">Your profile, chat saving, theme, and account — every choice here is saved and applied right away.</p>
+      <div id="settings-status" class="team-status"></div>
+
+      <h2>Profile</h2>
+      <div class="set-row"><label for="set-name">Name</label>
+        <input class="login-input set-input" id="set-name" type="text" maxlength="80" placeholder="Your name"></div>
+      <div class="set-row"><label>Email</label>
+        <div class="set-value" id="set-email">Not signed in</div></div>
+      <div class="set-row"><label>Plan</label>
+        <div class="set-value" id="set-plan">Free</div></div>
+      <button class="login-submit set-btn" id="set-profile-save">Save profile</button>
+
+      <h2>Chats</h2>
+      <div class="set-row"><label for="set-save-chats">Save chats</label>
+        <input type="checkbox" id="set-save-chats" class="set-check" checked></div>
+      <p class="set-hint">Saved chats stay on this device, and on your account when you are signed in, so they are here after a refresh and on your other devices. Turn this off and new chats are not saved.</p>
+      <div class="set-actions">
+        <button class="login-code-btn set-btn" id="set-export-chats">Export all chats</button>
+        <button class="login-code-btn set-btn danger" id="set-clear-chats">Delete saved chats</button>
+      </div>
+
+      <h2>Appearance &amp; language</h2>
+      <div class="set-row"><label for="set-theme">Theme</label>
+        <select class="role-select set-input" id="set-theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></div>
+      <div class="set-row"><label for="set-language">Reply language</label>
+        <select class="role-select set-input" id="set-language">
+          <option value="">Auto (match my message)</option>
+          <option value="English">English</option>
+          <option value="Roman Urdu">Roman Urdu</option>
+          <option value="Urdu">Urdu</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Arabic">Arabic</option>
+        </select></div>
+      <div class="set-row"><label for="set-custom-main">Custom instructions</label></div>
+      <textarea class="login-input" id="set-custom-main" rows="3" placeholder="e.g. Prefer TypeScript examples. Keep answers short."></textarea>
+      <div class="set-row"><label for="set-memory-main">Memory</label></div>
+      <textarea class="login-input" id="set-memory-main" rows="3" placeholder="Things Hukix should remember about you."></textarea>
+      <button class="login-submit set-btn" id="set-prefs-save">Save preferences</button>
+
+      <h2>Connected accounts</h2>
+      <div class="set-value" id="set-connectors">Sign in to see your connected accounts.</div>
+      <div class="set-actions">
+        <button class="login-code-btn set-btn" id="set-open-connectors">Manage connectors</button>
+        <button class="login-code-btn set-btn" id="set-open-apikeys">API keys (Pro)</button>
+      </div>
+
+      <h2>Account</h2>
+      <div class="set-actions">
+        <button class="login-code-btn set-btn" id="set-signin">Sign in</button>
+        <button class="login-code-btn set-btn danger" id="set-delete-account">Delete account</button>
+      </div>
+      <p class="set-hint">Deleting your account removes your profile, saved chats, and connected-account tokens. This cannot be undone.</p>
+    </div>
+    <footer>Hukix · hukix.dev</footer>
+  </section>
 </main>
 
 <!-- LOGIN -->
@@ -563,10 +640,84 @@ const SUGGESTIONS = [
 let mode = "chat";
 let chats = [];
 try { chats = JSON.parse(localStorage.getItem("hukix-chats") || "[]"); } catch (e) { chats = []; }
+if (!Array.isArray(chats)) chats = [];
 let currentId = null;
+try { currentId = localStorage.getItem("hukix-current-chat") || null; } catch (e) {}
+if (currentId && !chats.some(c => c.id === currentId)) currentId = chats.length ? chats[0].id : null;
 let sending = false;
 
-function saveChats(){ try { localStorage.setItem("hukix-chats", JSON.stringify(chats.slice(0,50))); } catch(e){} }
+function chatSavingOn(){
+  try { return localStorage.getItem("hukix-save-chats") !== "off"; } catch (e) { return true; }
+}
+/* Strip heavy payloads (generated-image data URLs) before persisting:
+   one big image used to blow the localStorage quota and silently
+   stop ALL chats from saving. */
+function chatsForStorage(list){
+  return list.slice(0, 50).map(c => ({
+    id: c.id, title: c.title, updatedAt: c.updatedAt || 0,
+    messages: (c.messages || []).map(m => {
+      const out = { role: m.role, content: m.content };
+      if (m.notice) out.notice = true;
+      if (m.image && m.image.dataUrl && m.image.dataUrl.length < 120000) out.image = m.image;
+      else if (m.image) out.content = (out.content || "") + "\n\n[Generated image not kept in saved chat]";
+      return out;
+    })
+  }));
+}
+let syncTimer = null;
+function saveChats(){
+  try {
+    if (currentId) localStorage.setItem("hukix-current-chat", currentId);
+    else localStorage.removeItem("hukix-current-chat");
+  } catch (e) {}
+  if (!chatSavingOn()) return;
+  let list = chatsForStorage(chats);
+  // Quota-safe: drop oldest chats until it fits instead of losing everything.
+  while (list.length){
+    try { localStorage.setItem("hukix-chats", JSON.stringify(list)); break; }
+    catch (e) { list = list.slice(0, Math.max(1, list.length - 5)); if (list.length === 1){
+      try { localStorage.setItem("hukix-chats", JSON.stringify(list)); } catch (e2) {}
+      break;
+    } }
+  }
+  scheduleChatSync();
+}
+function scheduleChatSync(){
+  if (!PROXY_URL || !currentUser || !chatSavingOn()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncChatsToAccount, 1200);
+}
+async function syncChatsToAccount(){
+  if (!PROXY_URL || !currentUser || !chatSavingOn()) return;
+  try {
+    await fetch(PROXY_URL + "/api/chats", {
+      method: "PUT", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chats: chatsForStorage(chats) })
+    });
+  } catch (e) {}
+}
+/* After sign-in: merge account chats with this device's chats.
+   Newer copy of each chat wins; nothing is dropped. */
+async function loadAccountChats(){
+  if (!PROXY_URL || !currentUser || !chatSavingOn()) return;
+  try {
+    const res = await fetch(PROXY_URL + "/api/chats", { credentials: "include" });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => ({}));
+    const remote = Array.isArray(data.chats) ? data.chats : [];
+    const byId = new Map();
+    for (const c of [...remote, ...chats]){
+      const prev = byId.get(c.id);
+      if (!prev || (c.updatedAt || 0) >= (prev.updatedAt || 0)) byId.set(c.id, c);
+    }
+    chats = [...byId.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 50);
+    if (!currentId && chats.length) currentId = chats[0].id;
+    saveChats(); renderHistory(); renderMessages();
+  } catch (e) {}
+}
+window.addEventListener("pagehide", () => { saveChats(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveChats(); });
 function currentChat(){ return chats.find(c => c.id === currentId) || null; }
 
 /* ---------- Views ---------- */
@@ -578,6 +729,7 @@ function showView(name){
   if (name === "apikeys") refreshApiKeys();
   if (name === "connectors") refreshConnectors();
   if (name === "usage") refreshUsage();
+  if (name === "settings") refreshSettings();
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
 
@@ -603,15 +755,15 @@ function renderHistory(){
       saveChats(); renderHistory();
     });
     row.append(t, del);
-    row.addEventListener("click", () => { currentId = c.id; renderHistory(); renderMessages(); showView("chat"); });
+    row.addEventListener("click", () => { currentId = c.id; saveChats(); renderHistory(); renderMessages(); showView("chat"); });
     row.addEventListener("dblclick", () => {
       const name = window.prompt("Rename chat", c.title);
-      if (name && name.trim()){ c.title = name.trim().slice(0, 80); saveChats(); renderHistory(); }
+      if (name && name.trim()){ c.title = name.trim().slice(0, 80); c.updatedAt = Date.now(); saveChats(); renderHistory(); }
     });
     h.appendChild(row);
   });
 }
-$("#new-chat").addEventListener("click", () => { currentId = null; renderHistory(); renderMessages(); showView("chat"); });
+$("#new-chat").addEventListener("click", () => { currentId = null; saveChats(); renderHistory(); renderMessages(); showView("chat"); });
 
 /* ---------- Markdown-lite ---------- */
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -857,7 +1009,7 @@ async function send(overrideText, opts){
 
   let chat = currentChat();
   if (!chat){
-    chat = { id: Date.now().toString(36), title: (text || "Attachment").slice(0, 48), messages: [] };
+    chat = { id: Date.now().toString(36), title: (text || "Attachment").slice(0, 48), messages: [], updatedAt: Date.now() };
     chats.unshift(chat); currentId = chat.id;
   }
   // Attachments: text/code files ride inside the message; images go as data URLs.
@@ -874,6 +1026,7 @@ async function send(overrideText, opts){
   }
   window._attachments = [];
   if (window.renderAttachments) window.renderAttachments();
+  chat.updatedAt = Date.now();
   saveChats(); renderHistory();
 
   const bubble = addMessageEl("assistant", "");
@@ -892,7 +1045,7 @@ async function send(overrideText, opts){
     deepThink: !!window._deepThink,
     image: imageMode || undefined,
     images: images.length ? images : undefined,
-    customInstructions: localStorage.getItem("hukix-custom") || undefined,
+    customInstructions: [localStorage.getItem("hukix-language") ? "Reply in " + localStorage.getItem("hukix-language") + "." : "", localStorage.getItem("hukix-custom") || ""].filter(Boolean).join(" ") || undefined,
     memory: localStorage.getItem("hukix-memory") || undefined
   });
   abortCtrl = new AbortController();
@@ -1000,7 +1153,8 @@ async function send(overrideText, opts){
     chat.messages.push({ role: "assistant", content: noticeHtml, notice: true });
   }
   $("#chat-scroll").scrollTop = $("#chat-scroll").scrollHeight;
-  saveChats();
+  chat.updatedAt = Date.now();
+  saveChats(); renderHistory();
   sending = false; abortCtrl = null;
   sendBtn.disabled = false; sendBtn.textContent = "Send ↑";
   input.focus();
@@ -2007,7 +2161,7 @@ async function refreshUsage(){
 renderTeams();
 refreshApiKeys();
 refreshConnectors();
-loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); refreshConnectors(); handleInviteLink(); acceptPendingInvite(); });
+loadMe().then(() => { refreshTeams().then(() => refreshApiKeys()); refreshConnectors(); handleInviteLink(); acceptPendingInvite(); loadAccountChats(); refreshSettings(); });
 
 renderHistory();
 renderMessages();
@@ -2399,11 +2553,7 @@ settingsModal.innerHTML = '<div class="settings-card"><button class="login-close
   "<button class='login-submit' id='settings-save'>Save settings</button>" +
   "<p class='hint'>Keyboard: Ctrl+K search chats · Ctrl+Shift+O new chat · Esc stop / close.</p></div>";
 document.body.appendChild(settingsModal);
-sideBtn("⚙ Settings", () => {
-  document.getElementById("set-custom").value = localStorage.getItem("hukix-custom") || "";
-  document.getElementById("set-memory").value = localStorage.getItem("hukix-memory") || "";
-  settingsModal.classList.add("show");
-});
+sideBtn("⚙ Settings", () => showView("settings"));
 document.getElementById("settings-close").addEventListener("click", () => settingsModal.classList.remove("show"));
 settingsModal.addEventListener("click", e => { if (e.target === settingsModal) settingsModal.classList.remove("show"); });
 document.getElementById("settings-save").addEventListener("click", () => {
@@ -2435,12 +2585,126 @@ if (skillsGrid){
   try {
     const data = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
     if (!data.messages || !data.messages.length) return;
-    const chat = { id: Date.now().toString(36), title: (data.title || "Shared chat") + " (shared)", messages: data.messages };
+    const chat = { id: Date.now().toString(36), title: (data.title || "Shared chat") + " (shared)", messages: data.messages, updatedAt: Date.now() };
     chats.unshift(chat); currentId = chat.id;
     saveChats(); renderHistory(); renderMessages();
     history.replaceState(null, "", location.pathname + location.search);
   } catch (e) {}
 })();
+
+/* --- settings page --- */
+function setSettingsStatus(msg, isError){
+  const elx = document.getElementById("settings-status");
+  if (!elx) return;
+  elx.textContent = msg || "";
+  elx.className = "team-status" + (isError ? " error" : "");
+}
+async function refreshSettings(){
+  const nameEl = document.getElementById("set-name");
+  if (!nameEl) return;
+  nameEl.value = currentUser ? (currentUser.name || "") : "";
+  nameEl.disabled = !currentUser;
+  document.getElementById("set-email").textContent =
+    currentUser ? (currentUser.email || "—") : "Not signed in";
+  document.getElementById("set-plan").textContent =
+    currentUser ? ((currentUser.plan || "free") + " plan") : "Free (guest)";
+  document.getElementById("set-save-chats").checked = chatSavingOn();
+  document.getElementById("set-theme").value =
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  document.getElementById("set-language").value = localStorage.getItem("hukix-language") || "";
+  document.getElementById("set-custom-main").value = localStorage.getItem("hukix-custom") || "";
+  document.getElementById("set-memory-main").value = localStorage.getItem("hukix-memory") || "";
+  document.getElementById("set-signin").textContent = currentUser ? "Sign out" : "Sign in";
+  document.getElementById("set-delete-account").disabled = !currentUser;
+  const connEl = document.getElementById("set-connectors");
+  if (!currentUser){ connEl.textContent = "Sign in to see your connected accounts."; return; }
+  try {
+    const data = await teamApi("/connectors");
+    const connected = (data.connectors || []).filter(c => c.status === "connected");
+    connEl.textContent = connected.length
+      ? "Connected: " + connected.map(c => c.label).join(", ")
+      : "No accounts connected yet.";
+  } catch (e) { connEl.textContent = "Could not load connector status."; }
+}
+document.getElementById("set-profile-save").addEventListener("click", async () => {
+  if (!currentUser){ openLogin(); return; }
+  const name = document.getElementById("set-name").value.trim();
+  if (!name){ setSettingsStatus("Name cannot be empty.", true); return; }
+  try {
+    const data = await teamApi("/api/profile", { method: "PATCH", body: JSON.stringify({ name }) });
+    if (data.user){ currentUser = data.user; renderAccount(); }
+    setSettingsStatus("Profile saved.");
+  } catch (e) { setSettingsStatus(e.message, true); }
+});
+document.getElementById("set-save-chats").addEventListener("change", e => {
+  try { localStorage.setItem("hukix-save-chats", e.target.checked ? "on" : "off"); } catch (err) {}
+  if (e.target.checked) saveChats();
+  setSettingsStatus(e.target.checked
+    ? "Chat saving is on. Chats are kept on this device" + (currentUser ? " and your account." : ". Sign in to also keep them on your account.")
+    : "Chat saving is off. New chats will not be saved.");
+});
+document.getElementById("set-clear-chats").addEventListener("click", async () => {
+  if (!window.confirm("Delete all saved chats on this device" + (currentUser ? " and your account" : "") + "?")) return;
+  chats = []; currentId = null;
+  try {
+    localStorage.removeItem("hukix-chats");
+    localStorage.removeItem("hukix-current-chat");
+  } catch (e) {}
+  if (currentUser){
+    try { await fetch(PROXY_URL + "/api/chats", { method: "DELETE", credentials: "include" }); } catch (e) {}
+  }
+  renderHistory(); renderMessages();
+  setSettingsStatus("Saved chats deleted.");
+});
+document.getElementById("set-export-chats").addEventListener("click", () => {
+  if (!chats.length){ setSettingsStatus("No saved chats to export.", true); return; }
+  const md = chats.map(c => "# " + c.title + "\n\n" +
+    c.messages.filter(m => !m.notice).map(m => "## " + (m.role === "user" ? "You" : "Hukix") + "\n\n" + m.content).join("\n\n")
+  ).join("\n\n---\n\n");
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob([md], { type: "text/markdown" }));
+  a.download = "hukix-chats.md"; a.click();
+  setSettingsStatus("Chats exported.");
+});
+document.getElementById("set-theme").addEventListener("change", e => {
+  const dark = e.target.value === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "";
+  darkBtn.textContent = dark ? "☀️ Light" : "🌙 Dark";
+  try { localStorage.setItem("hukix-theme", dark ? "dark" : "light"); } catch (err) {}
+  setSettingsStatus("Theme saved.");
+});
+document.getElementById("set-prefs-save").addEventListener("click", () => {
+  try {
+    localStorage.setItem("hukix-language", document.getElementById("set-language").value);
+    localStorage.setItem("hukix-custom", document.getElementById("set-custom-main").value.slice(0, 2000));
+    localStorage.setItem("hukix-memory", document.getElementById("set-memory-main").value.slice(0, 2000));
+  } catch (e) {}
+  setSettingsStatus("Preferences saved. They apply from your next message.");
+});
+document.getElementById("set-open-connectors").addEventListener("click", () => showView("connectors"));
+document.getElementById("set-open-apikeys").addEventListener("click", () => showView("apikeys"));
+document.getElementById("set-signin").addEventListener("click", async () => {
+  if (!currentUser){ openLogin(); return; }
+  try { await fetch(PROXY_URL + "/auth/logout", { method: "POST", credentials: "include" }); } catch (e) {}
+  currentUser = null; renderAccount(); refreshSettings();
+  setSettingsStatus("Signed out. Saved chats stay on this device.");
+});
+document.getElementById("set-delete-account").addEventListener("click", async () => {
+  if (!currentUser) return;
+  const typed = window.prompt("This deletes your Hukix account, saved chats, and connected-account tokens. Type DELETE to confirm.");
+  if (typed !== "DELETE") return;
+  try {
+    await teamApi("/api/profile", { method: "DELETE" });
+    currentUser = null;
+    chats = []; currentId = null;
+    try {
+      localStorage.removeItem("hukix-chats");
+      localStorage.removeItem("hukix-current-chat");
+    } catch (e) {}
+    renderAccount(); renderHistory(); renderMessages(); refreshSettings();
+    setSettingsStatus("Your account has been deleted.");
+  } catch (e) { setSettingsStatus(e.message, true); }
+});
 
 /* --- keyboard shortcuts --- */
 document.addEventListener("keydown", e => {
