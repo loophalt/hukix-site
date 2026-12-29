@@ -386,7 +386,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
       <h2>Works across your stack</h2>
       <p>Python, JavaScript, TypeScript, React, Node.js, Java, C#, Go, Rust, PHP, SQL, HTML/CSS, and more. Hukix reads files, searches your project, and follows your existing patterns and conventions instead of dropping in generic code.</p>
       <h2>Works with your accounts</h2>
-      <p>Connect GitHub, Gmail, Google Drive, Google Calendar, Slack, Notion, or Vercel on the <b>Connectors</b> page, and Hukix 2.0 can use them in chat: read repositories and files, search email and documents, check your calendar, look at deployments, and post to Slack with your approval.</p>
+      <p>Connect your accounts on the <b>Connectors</b> page — GitHub, Gmail, Drive, Calendar, Slack, Notion, Facebook, Instagram, X, LinkedIn, YouTube, Vercel, Netlify, Cloudflare, and GitHub Pages — and Hukix 2.0 can use them in chat: read repositories and files, search email and documents, check your calendar, read and post on social accounts, and manage deployments and domains, always with your approval before anything is sent or changed.</p>
       <h2>Two ways to use it</h2>
       <p><b>Chat</b> — ask questions, generate code, and debug right here in the browser. <b>Hukix Terminal</b> — a Windows terminal agent that works inside your project folder: interactive sessions, one-shot tasks, file search, and diffs shown before every edit, with your approval required for changes and commands.</p>
       <div class="warn"><b>Status:</b> Hukix 2.0 live chat is live. Hukix Terminal for Windows is also available to download.</div>
@@ -452,7 +452,7 @@ footer{border-top:1px solid var(--border);padding:22px;text-align:center;color:v
   <section class="view" id="view-connectors">
     <div class="page">
       <h1>Connectors</h1>
-      <p class="lede">Connect your own accounts and Hukix 2.0 can work with them right in chat — read your repositories, search your email and files, check your calendar, and more. You approve anything Hukix sends, and you can disconnect at any time.</p>
+      <p class="lede">Connect your own accounts and Hukix 2.0 can work with them right in chat — code, email, files, calendar, social accounts, and site hosting. You approve anything Hukix sends, posts, or deploys, and you can disconnect at any time.</p>
       <div id="connectors-status" class="team-status"></div>
       <div class="connector-grid" id="connectors-grid"></div>
       <p>Try asking in chat: “List my GitHub repositories”, “Search my email for invoices”, or “What is on my calendar tomorrow?”</p>
@@ -1726,13 +1726,21 @@ $("#new-key-copy").addEventListener("click", () => {
 
 /* ---------- Connectors ---------- */
 const CONNECTOR_FALLBACK = [
-  { name: "github", label: "GitHub", blurb: "Let Hukix read your repositories, files and issues.", status: "coming_soon" },
-  { name: "gmail", label: "Gmail", blurb: "Let Hukix search and read your email.", status: "coming_soon" },
-  { name: "drive", label: "Google Drive", blurb: "Let Hukix search and read your Drive files.", status: "coming_soon" },
-  { name: "calendar", label: "Google Calendar", blurb: "Let Hukix see your upcoming events.", status: "coming_soon" },
-  { name: "slack", label: "Slack", blurb: "Let Hukix list channels and post messages with your approval.", status: "coming_soon" },
-  { name: "notion", label: "Notion", blurb: "Let Hukix search your Notion workspace.", status: "coming_soon" },
-  { name: "vercel", label: "Vercel", blurb: "Let Hukix see your projects and deployments.", status: "coming_soon" }
+  { name: "github", label: "GitHub", category: "productivity", blurb: "Let Hukix read your repositories, files and issues.", status: "coming_soon" },
+  { name: "gmail", label: "Gmail", category: "productivity", blurb: "Let Hukix search and read your email.", status: "coming_soon" },
+  { name: "drive", label: "Google Drive", category: "productivity", blurb: "Let Hukix search and read your Drive files.", status: "coming_soon" },
+  { name: "calendar", label: "Google Calendar", category: "productivity", blurb: "Let Hukix see your upcoming events.", status: "coming_soon" },
+  { name: "slack", label: "Slack", category: "productivity", blurb: "Let Hukix list channels and post messages with your approval.", status: "coming_soon" },
+  { name: "notion", label: "Notion", category: "productivity", blurb: "Let Hukix search your Notion workspace.", status: "coming_soon" },
+  { name: "facebook", label: "Facebook", category: "social", blurb: "Let Hukix read your Facebook Pages and post to them with your approval.", status: "coming_soon" },
+  { name: "instagram", label: "Instagram", category: "social", blurb: "Let Hukix read your Instagram profile and media, and publish photos with your approval.", status: "coming_soon" },
+  { name: "x", label: "X (Twitter)", category: "social", blurb: "Let Hukix read your X profile and posts, and post with your approval.", status: "coming_soon" },
+  { name: "linkedin", label: "LinkedIn", category: "social", blurb: "Let Hukix see your LinkedIn profile and post with your approval.", status: "coming_soon" },
+  { name: "youtube", label: "YouTube", category: "social", blurb: "Let Hukix see your YouTube channel and videos, and comment with your approval.", status: "coming_soon" },
+  { name: "vercel", label: "Vercel", category: "hosting", blurb: "Let Hukix see your projects and deployments, redeploy and manage domains with your approval.", status: "coming_soon" },
+  { name: "netlify", label: "Netlify", category: "hosting", blurb: "Let Hukix see your Netlify sites and deploys, trigger builds and set domains with your approval.", status: "coming_soon" },
+  { name: "cloudflare", label: "Cloudflare", category: "hosting", authType: "token", blurb: "Connect with a Cloudflare API token. Hukix can list zones, Workers and Pages, and manage DNS with your approval.", status: "coming_soon" },
+  { name: "github_pages", label: "GitHub Pages", category: "hosting", blurb: "Let Hukix check and set up GitHub Pages sites and custom domains with your approval.", status: "coming_soon" }
 ];
 function setConnectorsStatus(msg, isError){
   const el = $("#connectors-status");
@@ -1742,7 +1750,23 @@ function setConnectorsStatus(msg, isError){
 function renderConnectors(connectors){
   const grid = $("#connectors-grid");
   grid.innerHTML = "";
-  connectors.forEach(c => {
+  const groups = [
+    ["social", "Social"],
+    ["hosting", "Site hosting"],
+    ["productivity", "Work and files"]
+  ];
+  groups.forEach(([key, title]) => {
+    const items = connectors.filter(c => (c.category || "productivity") === key);
+    if (!items.length) return;
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    heading.style.gridColumn = "1 / -1";
+    heading.style.margin = "10px 0 0";
+    grid.appendChild(heading);
+    items.forEach(c => grid.appendChild(connectorCard(c)));
+  });
+}
+function connectorCard(c){
     const card = document.createElement("div");
     card.className = "connector-card";
     const h = document.createElement("h3"); h.textContent = c.label;
@@ -1753,6 +1777,12 @@ function renderConnectors(connectors){
       ? "Connected" + (c.account ? " · " + c.account : "")
       : c.status === "available" ? "Not connected" : "Coming soon";
     card.append(h, p, status);
+    if (c.note && c.status !== "connected"){
+      const note = document.createElement("div");
+      note.className = "connector-status";
+      note.textContent = c.note;
+      card.appendChild(note);
+    }
     if (c.status === "connected"){
       const btn = document.createElement("button");
       btn.className = "connector-btn disconnect"; btn.textContent = "Disconnect";
@@ -1766,6 +1796,30 @@ function renderConnectors(connectors){
         } catch (e) { setConnectorsStatus(e.message, true); btn.disabled = false; }
       });
       card.appendChild(btn);
+    } else if (c.status === "available" && currentUser && c.authType === "token"){
+      const help = document.createElement("p");
+      help.textContent = c.tokenHelp || "Paste an API token to connect. It is stored encrypted and never shown again.";
+      const input = document.createElement("input");
+      input.type = "password";
+      input.placeholder = c.label + " API token";
+      input.autocomplete = "off";
+      input.style.cssText = "width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;font-size:13.5px";
+      const btn = document.createElement("button");
+      btn.className = "connector-btn"; btn.textContent = "Connect " + c.label;
+      btn.addEventListener("click", async () => {
+        const token = input.value.trim();
+        if (!token){ setConnectorsStatus("Paste your " + c.label + " API token first.", true); return; }
+        btn.disabled = true;
+        try {
+          await teamApi("/connectors/" + encodeURIComponent(c.name) + "/token", {
+            method: "POST", body: JSON.stringify({ token })
+          });
+          input.value = "";
+          setConnectorsStatus(c.label + " connected. Ask Hukix about it in chat.");
+          await refreshConnectors(true);
+        } catch (e) { setConnectorsStatus(e.message, true); btn.disabled = false; }
+      });
+      card.append(help, input, btn);
     } else if (c.status === "available" && currentUser){
       const a = document.createElement("a");
       a.className = "connector-btn";
@@ -1782,8 +1836,7 @@ function renderConnectors(connectors){
       btn.className = "connector-btn"; btn.textContent = "Coming soon"; btn.disabled = true;
       card.appendChild(btn);
     }
-    grid.appendChild(card);
-  });
+    return card;
 }
 async function refreshConnectors(keepStatus){
   if (!PROXY_URL){
@@ -1815,6 +1868,7 @@ async function refreshConnectors(keepStatus){
   showView("connectors");
   if (result === "connected") setConnectorsStatus(label + " connected. Ask Hukix about it in chat.");
   else if (result === "coming_soon") setConnectorsStatus(label + " connector is coming soon.");
+  else if (result === "use_token") setConnectorsStatus("Paste your " + label + " API token on its card to connect.");
   else if (result === "sign_in"){ openLogin(); setLoginStatus("Sign in first, then connect " + label + "."); }
   else setConnectorsStatus("Connecting " + label + " did not complete. Please try again.", true);
 })();
